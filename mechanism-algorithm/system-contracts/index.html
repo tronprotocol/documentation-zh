@@ -4370,7 +4370,7 @@
 
 
 <h1 id="_1">系统合约<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h1>
-<p>TRON 网络支持多种不同类型的交易，比如 TRX 转账交易、TRC-10 转账交易、创建智能合约交易、触发智能合约交易、质押 TRX 交易等等。创建不同类型的交易，需要调用不同的 API 接口，例如部署合约交易的类型是 <code>CreateSmartContract</code>，需要调用 <code>wallet/deploycontract</code> API 来创建交易；质押 TRX 获取资源交易的类型是 <code>FreezeBalanceV2Contract</code>，需要调用 <code>wallet/freezebalancev2</code> API 来创建交易，我们将这些不同的交易类型的实现统称为系统合约，下面为系统合约类型及其包含的内容：</p>
+<p>TRON 网络支持多种不同类型的交易，比如 TRX 转账交易、TRC-10 转账交易、创建智能合约交易、触发智能合约交易、质押 TRX 交易等等。创建不同类型的交易，需要调用不同的 API 接口，例如部署合约交易的类型是 <code>CreateSmartContract</code>，需要调用 <code>/wallet/deploycontract</code> API 来创建交易；质押 TRX 获取资源交易的类型是 <code>FreezeBalanceV2Contract</code>，需要调用 <code>/wallet/freezebalancev2</code> API 来创建交易，我们将这些不同的交易类型的实现统称为系统合约，下面为系统合约类型及其包含的内容：</p>
 <h2 id="contracttype">ContractType 总览<a class="headerlink" href="#contracttype" title="Permanent link">&para;</a></h2>
 <p>每个系统合约都通过 <a href="https://github.com/tronprotocol/java-tron/blob/master/protocol/src/main/protos/core/Tron.proto"><code>Tron.proto</code></a> 中定义的 <code>ContractType</code> 枚举值进行标识。下表列出了每个 <code>ContractType</code> 对应的 Proto Message、Actuator、当前状态以及触发的业务。</p>
 <table>
@@ -4412,7 +4412,7 @@
 <tr>
 <td>3</td>
 <td>VoteAssetContract</td>
-<td></td>
+<td>VoteAssetContractOuterClass.VoteAssetContract</td>
 <td></td>
 <td>🚫 禁用(未实现Actuator)</td>
 <td></td>
@@ -4439,7 +4439,7 @@
 <td>AssetIssueContractOuterClass.AssetIssueContract</td>
 <td>AssetIssueActuator</td>
 <td>✅ 启用</td>
-<td>发行 TRC-10 token,按 ICO 规则冻结募集期余额</td>
+<td>发行 TRC-10 token,可选择锁定发行的 token</td>
 </tr>
 <tr>
 <td>8</td>
@@ -4639,7 +4639,7 @@
 <td>StorageContract.UpdateBrokerageContract</td>
 <td>UpdateBrokerageActuator</td>
 <td>✅ 启用</td>
-<td>调整对投票者的分成比例(0-100%)</td>
+<td>调整超级代表保留的奖励比例</td>
 </tr>
 <tr>
 <td>51</td>
@@ -4726,8 +4726,9 @@
 <ul>
 <li><code>owner_address</code>：创建账户的发起账户地址。</li>
 <li><code>account_address</code>： 将要创建的账户地址。</li>
-<li><code>type</code>：账户类型。0代表普通账户，1代表创世块中初始账号，2代表智能合约账户。</li>
+<li><code>type</code>：新账户的类型：<code>0</code> 表示普通账户（<code>Normal</code>），<code>1</code> 表示 <code>AssetIssue</code> 账户（创世账户使用此类型），<code>2</code> 表示智能合约账户（<code>Contract</code>）。</li>
 </ul>
+<p>将 <code>type</code> 设置为 <code>Contract</code> 不会部署智能合约。部署智能合约应使用 <code>CreateSmartContract</code>，该操作也会创建合约账户。</p>
 <h2 id="trx-transfercontract">TRX转账 TransferContract<a class="headerlink" href="#trx-transfercontract" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="w">      </span><span class="kd">message</span><span class="w"> </span><span class="nc">TransferContract</span><span class="w"> </span><span class="p">{</span>
 <span class="w">       </span><span class="kt">bytes</span><span class="w"> </span><span class="na">owner_address</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
@@ -4769,7 +4770,7 @@
 <li><code>owner_address</code>：为超级代表投票的账户地址。</li>
 <li><code>vote_address</code>：超级代表的地址。</li>
 <li><code>vote_count</code>：投给超级代表的票数。</li>
-<li><code>support</code>：是否支持，这里应该是恒为true，暂未使用该参数。</li>
+<li><code>support</code>：未使用。</li>
 </ul>
 <h2 id="witnesscreatecontract">创建超级代表 WitnessCreateContract<a class="headerlink" href="#witnesscreatecontract" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="w">      </span><span class="kd">message</span><span class="w"> </span><span class="nc">WitnessCreateContract</span><span class="w"> </span><span class="p">{</span>
@@ -4813,7 +4814,7 @@
 <li><code>name</code>：发行 token 的名称。</li>
 <li><code>abbr</code>：token 缩写。</li>
 <li><code>total_supply</code>：发行总的 token 数量。</li>
-<li><code>frozen_supply</code>：质押 token 的数量和质押时间列表。</li>
+<li><code>frozen_supply</code>：要锁定的 token 数量列表。每项指定锁定数量 <code>frozen_amount</code> 和锁定天数 <code>frozen_days</code>。锁定到期时间为 <code>start_time + frozen_days * 86400000</code>（毫秒），到期后可通过 <code>UnfreezeAssetContract</code> 释放 token。</li>
 <li><code>trx_num</code>：对应 TRX 数量。</li>
 <li><code>num</code>：对应的自定义资产数目。</li>
 <li><code>start_time</code>：ICO 开始时间。</li>
@@ -4850,18 +4851,17 @@
 <li><code>owner_address</code>：参与 TRC-10 token 发行的账户地址。</li>
 <li><code>to_address</code>：发行 token 所有者地址。</li>
 <li><code>asset_name</code>：发行 token 的 ID。</li>
-<li><code>amount</code>：购买发行 token 使用 TRX 的数量，单位是 sun。</li>
+<li><code>amount</code>：购买发行 token 使用 TRX 的数量，单位是 sun。购买的 token 数量为 <code>floor(amount * num / trx_num)</code>，以该 token 的最小单位计。</li>
 </ul>
 <h2 id="accountupdatecontract">更新账户 AccountUpdateContract<a class="headerlink" href="#accountupdatecontract" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><span class="w">      </span><span class="c1">// Update account name. Account name is unique now.</span>
-<span class="w">     </span><span class="kd">message</span><span class="w"> </span><span class="nc">AccountUpdateContract</span><span class="w"> </span><span class="p">{</span>
+<div class="highlight"><pre><span></span><code><span class="w">     </span><span class="kd">message</span><span class="w"> </span><span class="nc">AccountUpdateContract</span><span class="w"> </span><span class="p">{</span>
 <span class="w">       </span><span class="kt">bytes</span><span class="w"> </span><span class="na">account_name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
 <span class="w">       </span><span class="kt">bytes</span><span class="w"> </span><span class="na">owner_address</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
 <span class="w">     </span><span class="p">}</span>
 </code></pre></div>
 <ul>
 <li><code>owner_address</code>：待更新账户的地址。</li>
-<li><code>account_name</code>： 账户名称。</li>
+<li><code>account_name</code>：账户名称。当 <code>AllowUpdateAccountName</code> 为 <code>0</code>（当前主网配置）时，名称必须唯一，且已有的非空名称不能修改。</li>
 </ul>
 <h2 id="stake-10-unfreezebalancecontract">解质押 Stake 1.0 阶段质押的资产 UnfreezeBalanceContract<a class="headerlink" href="#stake-10-unfreezebalancecontract" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="w">      </span><span class="kd">message</span><span class="w"> </span><span class="nc">UnfreezeBalanceContract</span><span class="w"> </span><span class="p">{</span>
@@ -4873,7 +4873,7 @@
 <ul>
 <li><code>owner_address</code>：解质押 TRX 的账户地址。</li>
 <li><code>resource</code>： 解质押资源的类型。</li>
-<li><code>receiver_address</code>：接收资源的账户。</li>
+<li><code>receiver_address</code>：之前接收 Stake 1.0 代理资源的账户地址。解质押已代理资源对应的 TRX 时填写；解质押用于账户自身资源的 TRX 时省略。解质押的 TRX 返还给 <code>owner_address</code>。资源代理功能关闭时，该字段会被忽略；使用该字段时，其值不能与 <code>owner_address</code> 相同。</li>
 </ul>
 <h2 id="withdrawbalancecontract">提取奖励 WithdrawBalanceContract<a class="headerlink" href="#withdrawbalancecontract" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="w">      </span><span class="kd">message</span><span class="w"> </span><span class="nc">WithdrawBalanceContract</span><span class="w"> </span><span class="p">{</span>
@@ -4904,9 +4904,10 @@
 <li><code>owner_address</code>：token 发行方账户地址。</li>
 <li><code>description</code>： token 的描述。</li>
 <li><code>url</code>：token 的网址。</li>
-<li><code>new_limit</code>：每个调用者可以消耗 Bandwidth point 的限制。</li>
-<li><code>new_public_limit</code>：所有调用者可以消耗 Bandwidth points 的限制。</li>
+<li><code>new_limit</code>：每个账户转账该 TRC-10 token 时，由 token 发行方承担的带宽额度。</li>
+<li><code>new_public_limit</code>：由 token 发行方承担、供所有账户转账该 TRC-10 token 时共享的带宽总额度。</li>
 </ul>
+<p>如果发行方提供的带宽无法覆盖该笔交易，则使用发送方的带宽或 TRX。</p>
 <h2 id="proposalcreatecontract">创建提案  ProposalCreateContract<a class="headerlink" href="#proposalcreatecontract" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="w">      </span><span class="kd">message</span><span class="w"> </span><span class="nc">ProposalCreateContract</span><span class="w"> </span><span class="p">{</span>
 <span class="w">       </span><span class="kt">bytes</span><span class="w"> </span><span class="na">owner_address</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
@@ -4961,7 +4962,7 @@
 <ul>
 <li><code>owner_address</code>：部署智能合约的账户地址。</li>
 <li><code>new_contract</code>： 智能合约。</li>
-<li><code>call_token_value</code>：转入 TRC-10 数目。</li>
+<li><code>call_token_value</code>：部署合约时转入该合约的 TRC-10 token 数量。</li>
 <li><code>token_id</code>：转入 TRC-10 的 id。</li>
 </ul>
 <h2 id="triggersmartcontract">触发智能合约 TriggerSmartContract<a class="headerlink" href="#triggersmartcontract" title="Permanent link">&para;</a></h2>
@@ -4978,7 +4979,7 @@
 <li><code>owner_address</code>：调用智能合约的账户地址。</li>
 <li><code>contract_address</code>： 合约地址。</li>
 <li><code>call_value</code>：传入合约的TRX的值。</li>
-<li><code>data</code>：操作参数。</li>
+<li><code>data</code>：发送给合约的数据，通常由 4 字节函数选择器和随后按 ABI 编码的函数参数组成。</li>
 <li><code>call_token_value</code>：转入 TRC-10 数目。</li>
 <li><code>token_id</code>：转入 TRC-10 的 id。</li>
 </ul>
@@ -5083,7 +5084,7 @@
 </code></pre></div>
 <ul>
 <li><code>owner_address</code>：调整分成比例的超级代表地址。</li>
-<li><code>brokerage</code>：分成比例，从 0 到 100，1 代表 1%。</li>
+<li><code>brokerage</code>：超级代表保留的奖励百分比，取值为 <code>0</code> 到 <code>100</code>。剩余部分用于投票者奖励。例如，<code>20</code> 表示超级代表保留 20%，投票者共享剩余的 80%。</li>
 </ul>
 <h2 id="freezebalancev2contract">质押资产 FreezeBalanceV2Contract<a class="headerlink" href="#freezebalancev2contract" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="w">     </span><span class="kd">message</span><span class="w"> </span><span class="nc">FreezeBalanceV2Contract</span><span class="w"> </span><span class="p">{</span>
@@ -5177,7 +5178,7 @@
     <span class="md-icon" title="最后更新">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年6月12日 08:51:45 UTC">2026年6月12日</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年11月24日 09:11:42 UTC">2026年11月24日</span>
   </span>
 
     

@@ -3914,11 +3914,11 @@
 
 
 <h1 id="java-tron">java-tron 节点升级指南<a class="headerlink" href="#java-tron" title="Permanent link">&para;</a></h1>
-<p>本指南详细介绍了如何安全地将您的 java-tron 节点部署至最新版本。</p>
+<p>本指南详细介绍了如何安全地将您的 java-tron 节点升级至最新版本。</p>
 <p>对于<strong>强制升级</strong>的版本，请严格遵循本指南完成部署。对于<strong>非强制升级</strong>的版本，您可以根据实际需求选择是否升级。</p>
 <ul>
 <li>对于<strong>标准节点</strong>，请参考 <a href="#standard-node-upgrade-process">标准节点升级流程</a>。</li>
-<li>对于配置了<strong>主备高可用</strong>的节点，请遵循 <a href="#primary-backup-upgrade">主备节点升级指南</a> 以确保服务的平稳过渡。</li>
+<li>对于配置了主备的出块节点，请遵循 <a href="#primary-backup-upgrade">主备节点升级指南</a>。</li>
 </ul>
 <h2 id="standard-node-upgrade-process">标准节点升级流程<a class="headerlink" href="#standard-node-upgrade-process" title="Permanent link">&para;</a></h2>
 <p>所有全节点（FullNode），包括超级代表（Super Representative）的出块节点，都应遵循以下步骤完成升级。</p>
@@ -3932,13 +3932,13 @@
 <h4 id="_2">方式二：从源码编译<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h4>
 <ol>
 <li>
-<p>克隆 <code>java-tron</code> 仓库并切换到目标版本的分支。</p>
+<p>克隆 <code>java-tron</code> 仓库并切换到目标发行版的标签。请将 <code>GreatVoyage-vx.x.x</code> 替换为您要编译的发行版的实际标签。</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># 克隆仓库</span>
 git<span class="w"> </span>clone<span class="w"> </span>https://github.com/tronprotocol/java-tron.git
 
-<span class="c1"># 切换到指定版本分支</span>
+<span class="c1"># 切换到目标发行版的标签</span>
 <span class="nb">cd</span><span class="w"> </span>java-tron
-git<span class="w"> </span>checkout<span class="w"> </span>-b<span class="w"> </span>release_vx.x.x
+git<span class="w"> </span>switch<span class="w"> </span>--detach<span class="w"> </span>GreatVoyage-vx.x.x
 </code></pre></div>
 </li>
 <li>
@@ -3962,23 +3962,32 @@ git<span class="w"> </span>checkout<span class="w"> </span>-b<span class="w"> </
 <div class="highlight"><pre><span></span><code><span class="nb">kill</span><span class="w"> </span>-15<span class="w"> </span>&lt;进程ID&gt;
 </code></pre></div>
 </li>
+<li>
+<p>等待节点进程完全退出后，再进行备份。请将 <code>&lt;进程ID&gt;</code> 替换为上一步使用的进程 ID，并使用启动节点的用户执行以下命令。</p>
+<div class="highlight"><pre><span></span><code><span class="k">while</span><span class="w"> </span><span class="nb">kill</span><span class="w"> </span>-0<span class="w"> </span>&lt;进程ID&gt;<span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span>sleep<span class="w"> </span><span class="m">1</span>
+<span class="k">done</span>
+</code></pre></div>
+</li>
 </ol>
 <h3 id="back-up-critical-data">第 3 步：备份关键数据<a class="headerlink" href="#back-up-critical-data" title="Permanent link">&para;</a></h3>
-<p>建议您在升级前进行一次完整备份。请按指定顺序执行以下备份步骤：请务必依次备份可执行文件、数据库和配置文件。</p>
+<p>强烈建议您在升级前进行一次完整备份。确认节点已完全停止后，请按指定顺序备份以下文件和数据。</p>
+<p>以下命令假设 <code>FullNode.jar</code> 和 <code>config.conf</code> 位于当前工作目录。请根据节点实际使用的可执行文件和配置文件调整路径。</p>
 <ol>
 <li>
 <p><strong>备份当前的可执行文件</strong></p>
-<div class="highlight"><pre><span></span><code>mv<span class="w"> </span><span class="nv">$JAVA_TRON</span>.jar<span class="w"> </span><span class="nv">$JAVA_TRON</span>.jar.<span class="sb">`</span>date<span class="w"> </span><span class="s2">&quot;+%Y%m%d%H%M%S&quot;</span><span class="sb">`</span>
+<div class="highlight"><pre><span></span><code>mv<span class="w"> </span>FullNode.jar<span class="w"> </span><span class="s2">&quot;FullNode.jar.</span><span class="k">$(</span>date<span class="w"> </span><span class="s1">&#39;+%Y%m%d%H%M%S&#39;</span><span class="k">)</span><span class="s2">&quot;</span>
 </code></pre></div>
 </li>
 <li>
-<p><strong>备份当前数据库 <code>output-directory</code></strong></p>
-<div class="highlight"><pre><span></span><code>tar<span class="w"> </span>cvzf<span class="w"> </span>output-directory.<span class="sb">`</span>date<span class="w"> </span><span class="s2">&quot;+%Y%m%d%H%M%S&quot;</span><span class="sb">`</span>.etgz<span class="w"> </span>output-directory
+<p><strong>备份节点的数据库目录</strong></p>
+<p>以下命令假设数据库位于默认的 <code>output-directory</code> 目录。如果节点使用了 <code>-d</code> 或 <code>--output-directory</code>，请相应调整路径。请确保备份包含节点使用的所有数据库文件。</p>
+<div class="highlight"><pre><span></span><code>tar<span class="w"> </span>cvzf<span class="w"> </span><span class="s2">&quot;output-directory.</span><span class="k">$(</span>date<span class="w"> </span><span class="s1">&#39;+%Y%m%d%H%M%S&#39;</span><span class="k">)</span><span class="s2">.tar.gz&quot;</span><span class="w"> </span>output-directory
 </code></pre></div>
 </li>
 <li>
 <p><strong>备份当前配置文件</strong></p>
-<div class="highlight"><pre><span></span><code>mv<span class="w"> </span><span class="nv">$config</span>.conf<span class="w"> </span><span class="nv">$config</span>.conf.<span class="sb">`</span>date<span class="w"> </span><span class="s2">&quot;+%Y%m%d%H%M%S&quot;</span><span class="sb">`</span>
+<div class="highlight"><pre><span></span><code>mv<span class="w"> </span>config.conf<span class="w"> </span><span class="s2">&quot;config.conf.</span><span class="k">$(</span>date<span class="w"> </span><span class="s1">&#39;+%Y%m%d%H%M%S&#39;</span><span class="k">)</span><span class="s2">&quot;</span>
 </code></pre></div>
 </li>
 </ol>
@@ -3986,9 +3995,9 @@ git<span class="w"> </span>checkout<span class="w"> </span>-b<span class="w"> </
 <h3 id="step-4-replace-old-files">第 4 步：替换旧文件<a class="headerlink" href="#step-4-replace-old-files" title="Permanent link">&para;</a></h3>
 <p>准备好新版本可执行文件，并备份好原节点数据后，请根据以下步骤替换旧文件：</p>
 <ol>
-<li>将 <a href="#prepare-the-new-version-package">第 1 步</a> 中获取的新版本 <code>FullNode.jar</code> 拷贝到 java-tron 的工作目录。</li>
+<li>确保节点启动命令或服务配置所使用的可执行文件路径指向 <a href="#prepare-the-new-version-package">第 1 步</a> 中获取的新版本 <code>FullNode.jar</code>。如果新 JAR 文件是在其他位置准备的，请将其复制到该路径。</li>
 <li>
-<p>检查并更新配置文件。除非版本发布要求修改，否则更新配置文件是可选的。您可以采用以下任一方式：</p>
+<p>检查并更新配置文件。您可以采用以下任一方式：</p>
 <ul>
 <li><strong>从模板开始，合并自定义配置（推荐）。</strong> 使用相同网络的 <code>config.conf</code> 模板替换配置文件，然后将备份配置中受支持的自定义设置合并到该文件中。</li>
 <li>
@@ -4003,7 +4012,7 @@ git<span class="w"> </span>checkout<span class="w"> </span>-b<span class="w"> </
 </li>
 </ol>
 <blockquote>
-<p><strong>关于数据库</strong>：您通常可以直接使用 java-tron 工作目录下原有的数据库文件，也可考虑使用预先构建的 <a href="../../using_javatron/backup_restore/">数据库快照</a>。</p>
+<p><strong>关于数据库</strong>：您可以直接使用 java-tron 工作目录下原有的数据库文件，也可通过预先构建的 <a href="../../using_javatron/backup_restore/">数据库快照</a> 恢复数据库。</p>
 </blockquote>
 <h3 id="start-the-node">第 5 步：启动节点<a class="headerlink" href="#start-the-node" title="Permanent link">&para;</a></h3>
 <h4 id="_3">超级代表节点 (出块节点)<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h4>
@@ -4015,7 +4024,7 @@ git<span class="w"> </span>checkout<span class="w"> </span>-b<span class="w"> </
 <li><strong>等待节点同步</strong>：节点启动后，将开始同步区块数据。请耐心等待其追赶至网络最新区块高度。</li>
 <li><strong>检查日志</strong>：观察日志输出，确保节点正常运行且没有错误信息。</li>
 <li>
-<p><strong>确认同步状态</strong>：您需要通过对比本地节点和 TRON 主网的最新区块高度来验证同步是否完成。当两者高度基本一致时，即代表节点升级成功。</p>
+<p><strong>确认同步状态</strong>：对比本地节点和 TRON 主网的最新区块高度，确认两者高度接近，且节点持续处理新区块。</p>
 <ul>
 <li>
 <p>查询本地节点区块高度：可调用 <code>/wallet/getnowblock</code> API:</p>
@@ -4027,11 +4036,16 @@ git<span class="w"> </span>checkout<span class="w"> </span>-b<span class="w"> </
 </li>
 </ul>
 </li>
+<li>
+<p><strong>验证运行版本</strong>：调用 <code>/wallet/getnodeinfo</code>，确认 <code>configNodeInfo.codeVersion</code> 与计划安装的发行版版本号一致（例如，发行版标签 <code>GreatVoyage-v4.8.2.4</code> 对应的版本号为 <code>4.8.2.4</code>）。请使用 <code>codeVersion</code> 进行此项检查；<code>versionNum</code> 包含的是内部版本代码。</p>
+<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>http://127.0.0.1:8090/wallet/getnodeinfo
+</code></pre></div>
+</li>
 </ol>
-<p><strong>应急预案</strong>：如果在升级过程中遇到任何导致节点无法启动或运行异常的问题，请立即使用 <a href="#back-up-critical-data">第 3 步</a> 中备份的数据恢复至旧版本，并及时提交 Github Issue 或反馈至 TRON 社区以寻求帮助。</p>
+<p><strong>应急预案</strong>：如果在升级过程中遇到任何导致节点无法启动或运行异常的问题，请立即使用 <a href="#back-up-critical-data">第 3 步</a> 中备份的数据恢复至旧版本，并及时提交 GitHub Issue 或反馈至 TRON 社区以寻求帮助。</p>
 <hr />
 <h2 id="primary-backup-upgrade">主备节点升级指南<a class="headerlink" href="#primary-backup-upgrade" title="Permanent link">&para;</a></h2>
-<p>为确保服务的高可用性，主备节点的升级应采用滚动升级（Rolling Upgrade）策略。</p>
+<p>本节适用于使用同一见证人账户、通过 <code>node.backup</code> 配置主备的出块全节点。请采用滚动升级（Rolling Upgrade）策略升级这些节点。</p>
 <ol>
 <li><strong>升级备用节点 (Backup Node)</strong> <ul>
 <li>首先，在<strong>备用节点</strong>上完整执行上述 <a href="#standard-node-upgrade-process">标准节点升级流程</a> 中的所有步骤。</li>
@@ -4039,21 +4053,21 @@ git<span class="w"> </span>checkout<span class="w"> </span>-b<span class="w"> </
 </li>
 <li><strong>执行切换</strong><ul>
 <li>确认备用节点已成功升级并完成区块同步后，停止<strong>主节点 (Master Node)</strong> 的进程。</li>
-<li>此时，备用节点将自动接管，成为新的主节点（Active Node），对外提供服务。</li>
+<li>等待备用节点接管出块，并验证其在轮到出块时能够正常出块，再继续后续操作。</li>
 </ul>
 </li>
 <li><strong>升级原主节点</strong><ul>
-<li>在确认新的主节点（原备用节点）稳定运行后，对原主节点执行 <a href="#standard-node-upgrade-process">标准节点升级流程</a> 进行升级。</li>
-<li><strong>异常处理</strong>：如果在此期间，新的主节点出现故障，应立即停止对其的升级操作，并重新启动原主节点以恢复服务。同时，请保存故障节点的完整日志，以供问题排查。以便进行问题排查。如需进一步支持，请携带相关日志在 Github 提交 Issue 或通过社区反馈。</li>
+<li>在确认原备用节点稳定出块后，对原主节点执行 <a href="#standard-node-upgrade-process">标准节点升级流程</a> 进行升级。</li>
+<li><strong>异常处理</strong>：如果在此期间，正在出块的原备用节点出现故障，应立即中止升级，并重新启动原主节点以恢复服务。同时，请保存故障节点的完整日志，以供问题排查。如需进一步支持，请携带相关日志在 GitHub 提交 Issue 或通过社区反馈。</li>
 </ul>
 </li>
 <li><strong>恢复主备架构</strong><ul>
-<li>等待原主节点升级、启动并同步完成后，停止当前提供服务的节点（原备用节点）。</li>
-<li>原主节点将自动重新接管，恢复其 Active Node 的角色。</li>
+<li>等待原主节点升级、启动并完全同步后，停止当前正在出块的原备用节点。</li>
+<li>等待原主节点恢复出块，并验证其在轮到出块时能够正常出块，再继续后续操作。</li>
 </ul>
 </li>
 <li><strong>重启备用节点</strong><ul>
-<li>最后，重新启动已完成升级的备用节点，使其恢复 Backup 状态，至此整个主备升级流程完成。</li>
+<li>最后，重新启动已完成升级的备用节点，使其恢复备用状态，至此整个主备升级流程完成。</li>
 </ul>
 </li>
 </ol>
@@ -4077,7 +4091,7 @@ git<span class="w"> </span>checkout<span class="w"> </span>-b<span class="w"> </
     <span class="md-icon" title="最后更新">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年10月29日 11:09:02 UTC">2026年10月29日</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年12月1日 09:49:44 UTC">2026年12月1日</span>
   </span>
 
     
