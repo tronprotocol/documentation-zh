@@ -4121,8 +4121,13 @@ value0_N: 该参数的新值
 <p>对提案的投票过程遵循以下核心规则：</p>
 <ol>
 <li>TRON 的治理投票系统仅支持赞成票。不进行投票操作，即代表不赞同该提案。</li>
-<li>链上参数 <code>getProposalExpireTime</code>（#92）设置用于计算提案过期时间的基础时长，主网当前为 3 天，可通过提案修改。过期时间会调整到之后的一个预定维护时间点。按当前 3 天的基础时长和 6 小时的维护间隔，提案的过期时间晚于创建后 3 天，且不晚于创建后 3 天 6 小时。这里的创建时间指提案记录的 <code>create_time</code>，即包含该提案创建交易的区块的父区块时间戳。</li>
-<li>提案过期后，不能再添加或撤回赞成票。在不早于提案过期时间的首次维护期，如果提案未被取消，且最近一轮选举中得票数排名前 27 位的 SR 所投的赞成票不足 18 票，提案会被标记为 <code>DISAPPROVED</code>。</li>
+<li>
+<p>链上参数 <code>getProposalExpireTime</code>（#92）设置用于计算提案过期时间的基础时长，主网当前为 3 天，可通过提案修改。过期时间会调整到之后的一个预定维护时间点。按当前 3 天的基础时长和 6 小时的维护间隔，提案的过期时间晚于创建后 3 天，且不晚于创建后 3 天 6 小时。这里的创建时间指提案记录的 <code>create_time</code>，即包含该提案创建交易的区块的父区块时间戳。</p>
+<p><strong>注意</strong>：如果网络中尚有提案未过期，不要创建修改提案过期时间（<code>getProposalExpireTime</code>，#92）的提案。</p>
+</li>
+<li>
+<p>提案过期后，不能再添加或撤回赞成票。在不早于提案过期时间的首次维护期，如果提案未被取消，且最近一轮选举中得票数排名前 27 位的 SR 所投的赞成票不足 18 票，提案会被标记为 <code>DISAPPROVED</code>。</p>
+</li>
 </ol>
 <p><strong>示例</strong>：</p>
 <div class="highlight"><pre><span></span><code>approveProposal id is_or_not_add_approval
@@ -4167,7 +4172,7 @@ id: 提案Id
     <span class="md-icon" title="最后更新">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年11月20日 06:43:43 UTC">2026年11月20日</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年11月20日 09:27:07 UTC">2026年11月20日</span>
   </span>
 
     
