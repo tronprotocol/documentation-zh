@@ -68,7 +68,7 @@ message SmartContract {
 - `contract_address`：合约地址
 - `abi`：合约所有函数的接口信息
 - `bytecode`：合约字节码
-- `call_value`：部署时转入新合约的 TRX 金额，单位为 SUN。
+- `call_value`：部署时转入新合约的 TRX 金额，单位为 sun。
 - `consume_user_resource_percent`：开发者设置的调用者的资源扣费百分比
 - `name`：合约名称，不得超过 32 字节。该限制按 UTF-8 编码后的字节数计算，而不是按字符数计算
 - `origin_energy_limit`：开发者设置的在一次合约调用过程中自己消耗的 energy 的上限，必须大于 0。对于之前老的合约，deploy 的时候没有提供设置该值的参数，会存成 0，但是会按照 1000 万 energy 上限计算，开发者可以通过 `updateEnergyLimit` 接口重新设置该值，设置新值时也必须大于 0
