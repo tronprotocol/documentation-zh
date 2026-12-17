@@ -42,7 +42,7 @@
 
 3. 准备配置文件
 
-    - 下载当前的 [`framework/src/main/resources/config.conf`](https://github.com/tronprotocol/java-tron/blob/master/framework/src/main/resources/config.conf)。
+    - 下载当前的 [`framework/src/main/resources/config.conf`](https://github.com/tronprotocol/java-tron/blob/master/framework/src/main/resources/config.conf)，并将其保存为 `private_net_config.conf`。
     - 将 `node.p2p.version` 修改为未被公共网络使用的正整数。当前公共网络 ID 为：主网 `11111`、Nile `201910292`、Shasta `1`。
     - 将其分别复制到两个节点目录中，并重命名以作区分。
 
@@ -60,7 +60,7 @@
 
     | 配置项名称 | SR 节点 (`supernode.conf`) | 全节点 (`fullnode.conf`) | 说明 |
     | :-------- | :-------- | :-------- | :-------- |
-    | `localwitness`     | 账户私钥     | 不需填值     |  用于签名区块的私钥，仅产块节点需要。     |
+    | `localwitnesskeystore` | 测试用 SR 的加密 keystore 文件路径，例如 `["Wallet/sr.json"]` | 留空 | 请使用专用测试密钥，参照 [keystore 配置说明](installing_javatron.md#keystore-password)进行配置，并将 `localwitness` 留空。 |
     | `genesis.block.witnesses`	     | SR 地址     | 与 SR 配置值相同 | 创世块相关的配置   |
     | `genesis.block.assets`     | 给特定账户预置 TRX。将预先准备的账户地址写入，并以 SUN 为单位指定余额（`1 TRX = 1,000,000 SUN`；例如，`100000000` 表示分配 100 TRX）    | 与 SR 配置值相同     | 创世块相关的配置     |
     | `node.p2p.version`     | 除 `11111`、`201910292` 和 `1` 之外的任意正整数     | 与 SR 配置值相同      | 只有 `node.p2p.version` 相同的节点才能完成 P2P 握手     |
@@ -86,7 +86,7 @@
 6. 启动节点
     超级代表（产块节点）和普通全节点的启动命令略有不同。
 
-    * 启动超级代表 (SR) 节点：
+    * 启动超级代表 (SR) 节点。keystore 文件路径相对于 `SR` 目录。启动时请按提示输入密码。
 
       ```bash
       cd SR

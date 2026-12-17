@@ -58,6 +58,11 @@ vm {
 
 升级现有部署时，请按照[升级指南](../releases/upgrade-instruction.md#step-4-replace-old-files)比较并合并配置变更。
 
+### 升级已配置 `crypto.engine` 的节点
+
+- 如果配置了 `crypto.engine = "eckey"`，请删除该配置项以避免启动警告。无需迁移。
+- 如果配置了 `crypto.engine = "sm2"`，节点升级后将无法启动。迁移完成前，请继续使用支持 SM2/SM3 的版本。删除该配置项不会自动转换节点本地的链数据或密钥。
+
 ## 使用外部配置启动节点
 
 通过 `-c` 指定外部配置文件，并通过 `-d` 选择节点的输出目录：
@@ -108,7 +113,7 @@ node {
 
 ## 条件停机 { #conditional-shutdown }
 
-使用 `node.shutdown` 可以让节点在达到指定的区块时间或高度，或同步指定数量的区块后自动停止。`BlockTime`、`BlockHeight` 和 `BlockCount` 三者只能配置其中一个。配置示例和限制请参阅[配置条件停机](installing_javatron.md#configuring-conditional-shutdown)。
+如需配置自动停机，请在 `node.shutdown` 下的 `BlockHeight`、`BlockCount` 和 `BlockTime` 中仅配置一项。配置示例、停机时机和重启限制请参阅[配置条件停机](installing_javatron.md#configuring-conditional-shutdown)。
 
 ## 网络与对等节点配置
 
@@ -120,7 +125,7 @@ node {
 | `node.listen.port` | 节点接受 P2P 连接的 TCP 端口。 |
 | `node.discovery.enable` | 启用节点发现。 |
 | `node.discovery.persist` | 持久化已发现的节点。 |
-| `node.discovery.external.ip` | 向对等节点广播指定的公网 IP 地址。 |
+| `node.discovery.external.ip` | 指定向对等节点通告的[备用 IPv4 地址](connecting_to_tron.md#domain-names-in-peer-configuration)，不含端口。 |
 | `seed.node.ip.list` | 提供引导节点。 |
 | `node.active` | 列出节点应主动维持连接的对等节点。 |
 | `node.passive` | 列出受信任的入站对等节点地址。 |
@@ -130,6 +135,10 @@ node {
 当节点需要接受入站连接时，应在主机防火墙中开放 P2P 监听端口。如果节点位于 NAT 后方，请确保对外广播的地址、端口转发和节点配置保持一致。
 
 有关节点发现、种子节点、主动/被动节点、IPv6 和连接数限制的示例，请参阅[连接 TRON 网络指南](connecting_to_tron.md)。
+
+### 发布 DNS 节点列表
+
+配置 `node.dns.treeUrls` 可通过 DNS 树发现对等节点。只有在[发布自己的节点列表](connecting_to_tron.md#publishing-a-dns-node-list)时，才需启用 `node.dns.publish`。
 
 ## 存储与输出目录
 
@@ -155,7 +164,7 @@ storage {
 
 ## API 服务与端口 { #api-services-and-ports }
 
-以下默认值来自 `reference.conf`。外部配置可以覆盖每项服务的启用开关和端口。
+以下默认值来自 `reference.conf`。可通过外部配置修改下表中的服务开关和端口设置。
 
 | 服务 | 启用开关 | 端口配置 | 默认值 |
 |---|---|---|---|
@@ -168,17 +177,39 @@ storage {
 | FullNode JSON-RPC | `node.jsonrpc.httpFullNodeEnable` | `node.jsonrpc.httpFullNodePort` | 禁用，`8545` |
 | Solidity JSON-RPC | `node.jsonrpc.httpSolidityEnable` | `node.jsonrpc.httpSolidityPort` | 禁用，`8555` |
 | PBFT JSON-RPC | `node.jsonrpc.httpPBFTEnable` | `node.jsonrpc.httpPBFTPort` | 禁用，`8565` |
+| Admin HTTP | `node.admin.http.enable` | `node.admin.http.port` | 禁用，`127.0.0.1:8575` |
+| Admin IPC | `node.admin.ipc.enable` | — | 禁用 |
+
+Admin HTTP 未内置身份验证机制。除非已在外部实施访问控制，否则请将 `node.admin.http.listenAddress` 保持为回环地址。配置方法请参阅 [Admin JSON-RPC](admin_rpc.md)。
+
+gRPC 服务 `WalletExtension` 已移除。如果配置文件中仍有 `node.walletExtensionApi`，节点会记录警告并忽略该配置项。
 
 请求和消息大小限制分别配置：
 
 - `node.http.maxMessageSize` 控制 HTTP 请求体大小。
 - `node.rpc.maxMessageSize` 控制 gRPC 请求消息大小。
-- `node.jsonrpc.maxMessageSize` 控制 JSON-RPC 请求体大小。
+- `node.jsonrpc.maxMessageSize` 限制公共 JSON-RPC、Admin HTTP 和 Admin IPC 的请求大小。
 - `node.jsonrpc.maxBatchSize`、`maxResponseSize` 和 filter 限制用于约束 JSON-RPC 工作负载。
 
-`node.rpc.maxConcurrentCallsPerConnection` 用于限制单个连接上的 gRPC 并发调用数。默认值为 `100`，设置为 `0` 时同样使用 `100`。如果客户端需要在单个连接上发起超过 100 个并发调用，请将该值配置为大于 `100` 的正整数。
+### 连接限制
 
-使用 `node.disabledApi` 可以禁用指定的 HTTP、gRPC 或 PBFT 方法，但它不会禁用 JSON-RPC 方法；要禁用 JSON-RPC 服务，请使用对应的 `node.jsonrpc.*Enable` 开关。
+当 HTTP 服务的连接数达到 `node.maxHttpConnectNumber`（默认值为 `50`）时，服务会关闭连续空闲 10 秒的连接。处理请求所用的时间不计入空闲时间。
+
+以下 gRPC 配置项分别作用于每个连接。任意一项设为负数都会导致节点无法启动。
+
+| `node.rpc` 下的配置项 | 默认值 | 说明 |
+|---|---:|---|
+| `maxConcurrentCallsPerConnection` | `100` | 最大并发调用数。要提高并发上限，请设置更大的正整数。设为 `0` 时使用默认值。 |
+| `maxConnectionIdleInMillis` | `60000` | 连接空闲超时时间，单位为毫秒。设为 `0` 时禁用空闲超时。 |
+| `maxConnectionAgeInMillis` | `0` | 连接的最长存续时间，单位为毫秒。设为 `0` 时不限制连接时长。 |
+| `maxRstStream` | `1000` | 每个时间窗口内允许的最大 `RST_STREAM` 帧数。设为 `0` 时使用默认值。 |
+| `secondsPerWindow` | `5` | 时间窗口长度，单位为秒。设为 `0` 时使用默认值。 |
+
+### JSON 字段名与 API 访问控制
+
+HTTP 请求中的 JSON 和 JSON-RPC 请求中嵌入的 ABI JSON 应使用 protobuf 字段名。如果旧版客户端使用数字别名（`1` 至 `9`），请将 `node.allowNumericFieldAlias` 设为 `true` 并重启节点。该配置项默认为 `false`。
+
+使用 `node.disabledApi` 可以禁用指定的 HTTP、gRPC 或 PBFT 方法，但它不会禁用 JSON-RPC 方法。要禁用公共 JSON-RPC 服务，请关闭对应的 `node.jsonrpc.*Enable` 开关。要禁用管理服务，请使用 `node.admin` 下的开关。
 
 不要将管理类接口或交易构造接口直接暴露给不受信任的网络。应通过主机或网络控制限制访问，并在需要时将公共服务置于配置适当的网关之后。有关各协议的具体行为，请参阅 [HTTP API](../api/http/index.md) 和 [JSON-RPC API](../api/json-rpc/index.md) 指南。
 
@@ -230,7 +261,7 @@ P2P 消息限制独立配置在 `rate.limiter.p2p` 下。
 
 ## 出块凭证
 
-使用 `--witness` 启动的节点需要访问出块账户的签名私钥。生产部署应优先使用 `localwitnesskeystore`。`localwitness` 会将私钥直接存储在配置文件中，因此必须格外注意文件保护。
+使用 `-w` 或 `--witness` 启动的节点需要访问出块账户的签名私钥。请使用 `localwitnesskeystore` 加载加密的 keystore。通过 `localwitness` 或 `-p`（`--private-key`）提供明文私钥的方式均已弃用。出块节点使用其中任一方式时，都会在启动时记录警告。
 
 应将配置文件和 keystore 文件的访问权限限制为节点的操作系统用户，不要将密钥提交到源码仓库，也不要在测试环境中重复使用生产私钥。有关说明，请参阅[启动出块节点](installing_javatron.md#starting-a-block-production-node)和[使用 keystore 指定私钥](installing_javatron.md#keystore-password)。
 
@@ -273,6 +304,8 @@ node.dynamicConfig {
 `checkInterval` 的单位是秒。由于重载服务会监视所选文件的修改，应当配合磁盘上的配置文件使用该功能，配置文件可以通过 `-c` 指定，也可以是自动发现的 `./config.conf`。
 
 目前动态重载只会应用 `node.active` 和 `node.passive` 的变更。其他配置（包括端口、存储、API 开关、限流以及 `node.fastForward`）都需要重启进程。重载成功消息使用 `DEBUG` 级别，默认会被 `app` logger 的 `INFO` 级别隐藏。编辑文件后，可以为 `app` logger 启用 `DEBUG` 以查看重载消息，也可以通过节点运行状态验证更新后的对等连接。
+
+如果重载失败，节点会记录错误并继续检查配置文件。请修正配置并重新保存。节点仅在检测到文件的修改时间晚于上次记录的时间后才会重试。
 
 ## 验证配置变更 { #validate-a-configuration-change }
 

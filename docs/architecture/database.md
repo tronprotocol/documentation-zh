@@ -40,7 +40,6 @@ storage {
   dbSettings = {
     levelNumber = 7
     # compactThreads = 32
-    blocksize = 64                 # 单位：KB
     maxBytesForLevelBase = 256     # 单位：MB
     maxBytesForLevelMultiplier = 10
     level0FileNumCompactionTrigger = 4
@@ -50,6 +49,8 @@ storage {
   }
 }
 ```
+
+为兼容旧配置，节点仍接受 `storage.dbSettings.blocksize`，但该参数不影响 RocksDB 的表选项。`storage.properties` 各配置项中的 `blockSize` 仅对 LevelDB 生效。
 
 自 java-tron v4.8.2 起，通过 `storage.backup` 配置的 RocksDB 周期性备份功能已被移除。现有的 `storage.backup` 配置将被忽略，java-tron 不再通过该机制创建周期性数据库副本。
 
