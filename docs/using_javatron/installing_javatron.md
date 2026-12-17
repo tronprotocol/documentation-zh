@@ -1,303 +1,245 @@
 # 部署 java-tron 节点
 
-本文档将指导开发者如何在 `Linux` 或 `macOS` 操作系统上部署 TRON java-tron 节点。
+本文档将指导开发者如何在 `Linux` 或 `macOS` 操作系统上部署 TRON `java-tron` 节点。
 
-java-tron 节点目前支持在 x86_64 和 arm64 架构上运行（arm64 架构的支持从 4.8.1 版本开始）。不同架构上，JDK 的支持情况：
+`java-tron` 节点目前支持在 `x86_64` 和 `arm64` 架构上运行（`arm64` 架构的支持从 `4.8.1` 版本开始）。不同架构上的 JDK 支持情况如下：
 
-- x86_64 架构上，目前仅支持 JDK 8（推荐 OpenJDK 8u514）
-- arm64 架构上，目前仅支持 JDK 17（推荐 OpenJDK 17.0.21.1+2）。
+* `x86_64` 架构：目前仅支持 JDK 8（推荐 OpenJDK `8u514`）
+* `arm64` 架构：目前仅支持 JDK 17（推荐 OpenJDK `17.0.21.1+2`）
 
 ## 硬件配置要求
 
-运行 java-tron 节点所需的最小硬件配置如下：
-
-* **CPU**: 8 核
-* **内存**: 16 GB
-* **SSD**: 3 TB
-* **网络带宽**：100 Mbps
-
-推荐的配置是：
-
-* **CPU**: 16 核
-* **内存**: 32 GB
-* **SSD**: 3.5 TB+
-* **网络带宽**：100 Mbps
-
-对于作为**产块节点**的超级代表 (SR)，建议配置：
-
-* **CPU**: 32 核
-* **内存**: 64 GB
-* **SSD**: 3.5 TB+
-* **网络带宽**：100 Mbps
-
+* **标准 FullNode 最低配置**
+  * **CPU**：8 核
+  * **内存**：16 GB
+  * **SSD**：**4 TB+ NVMe SSD**（旧版 3 TB / 3.5 TB 已不足以应对主网持续增长）
+  * **网络带宽**：100 Mbps
+* **标准 FullNode 推荐配置**
+  * **CPU**：16 核
+  * **内存**：32 GB
+  * **SSD**：**4 TB+ NVMe SSD**
+  * **网络带宽**：100 Mbps
+* **超级代表（SR）产块节点建议配置**
+  * **CPU**：32 核
+  * **内存**：64 GB
+  * **SSD**：**4 TB+ NVMe SSD**
+  * **网络带宽**：100 Mbps
+* **Lite FullNode（轻量级全节点）配置**
+  * **CPU**：8 核+
+  * **内存**：16 GB+
+  * **SSD**：500 GB+ NVMe SSD（初始快照占用约 500 GB 级别；仅保留最近 `65,536` 个区块的快照窗口，需定期重新裁剪）
+  * **网络带宽**：100 Mbps
 
 ## 获取 java-tron 客户端
 
-您可以在 [这里](https://github.com/tronprotocol/java-tron/releases) 直接下载官方提供的客户端，也可以自行通过编译源码来打包客户端。
+您可以在 [Releases 页面](https://github.com/tronprotocol/java-tron/releases) 直接下载官方提供的预编译客户端，也可以自行通过编译源码来打包。
+
+**安全校验（必须执行）：** 下载预编译的 `FullNode.jar` 或 `Toolkit.jar` 后，务必使用官方发布公钥校验对应的 `.sig` GPG 签名，防止供应链篡改：
+
+```bash
+# 下载对应版本的 .jar 与 .sig 文件后执行校验
+gpg --verify FullNode.jar.sig FullNode.jar
+```
 
 ### 编译 java-tron 前的先决条件
 
-在编译 java-tron 之前，请确保您具备：
+* **操作系统**：`Linux` 或 `macOS`（不支持 `Windows`）。
+* **工具链**：已安装 Git 和与当前 CPU 架构匹配的 JDK 版本。
 
-- 操作系统：`Linux` 或 `macOS`（不支持 `Windows`）。
-- 已安装 Git 和根据您 CPU 架构安装的正确 JDK 版本。
-
-步骤 1：验证 Git 是否安装
-
-如果未安装 Git，请从 [https://git-scm.com/downloads](https://git-scm.com/downloads) 下载。
+步骤 1：验证 Git 是否安装（未安装请前往 [https://git-scm.com/downloads](https://git-scm.com/downloads) 下载）
 
 ```bash
 git --version
 ```
 
-步骤 2：检查您的 CPU 架构并安装正确的 JDK
+步骤 2：检查 CPU 架构并安装对应的 JDK
 
 ```bash
 uname -m
 ```
 
-- 如果您的架构是 `x86_64`（Intel/AMD 64 位）：
-    - 安装 Java SE 8（JDK 8，推荐 OpenJDK 8u514）
-    - 验证：
-
-    ```bash
-    java -version
-    ```
-
-    输出应显示以 `1.8` 开头的版本。
-
-- 如果您的架构是 `arm64` 或 `aarch64`（Apple Silicon / ARM 服务器）：
-    - 安装 Java SE 17（JDK 17，推荐 OpenJDK 17.0.21.1+2）
-    - 验证：
-
-    ```bash
-    java -version
-    ```
-
-    输出应显示以 `17` 开头的版本。
+* **`x86_64`（Intel/AMD 64 位）**：安装 Java SE 8（JDK 8，推荐 OpenJDK `8u514`），执行 `java -version`，输出应以 `1.8` 开头。
+* **`arm64` 或 `aarch64`（Apple Silicon / ARM 服务器）**：安装 Java SE 17（JDK 17，推荐 OpenJDK `17.0.21.1+2`），执行 `java -version`，输出应以 `17` 开头。
 
 ### 编译 java-tron 源代码
 
-1.  克隆仓库并切换到 `master` 分支：
+1. 克隆仓库并切换到 `master` 分支：
 
-    ```bash
-    git clone https://github.com/tronprotocol/java-tron.git
-    cd java-tron
-    git checkout -t origin/master
-    ```
+```bash
+git clone [https://github.com/tronprotocol/java-tron.git](https://github.com/tronprotocol/java-tron.git)
+cd java-tron
+git checkout -t origin/master
+```
 
-2.  然后，运行以下命令来构建 java-tron：
+2. 运行以下命令构建 `java-tron`：
 
-    ```bash
-    ./gradlew clean build -x test
-    ```
+```bash
+./gradlew clean build -x test
+```
 
-    * 参数 `-x test` 表示跳过测试用例的执行。您可以移除此参数以在编译期间执行测试代码，但这将延长编译时间。
-    * 如果构建因 `DependencyVerificationException` 失败，请使用 `--refresh-dependencies` 重试一次：
+* 参数 `-x test` 表示跳过测试用例执行；移除此参数将在编译期间运行测试，但会显著延长构建时间。
+* 若构建因 `DependencyVerificationException` 失败，请使用 `--refresh-dependencies` 重试一次：
 
-        ```bash
-        ./gradlew clean build -x test --refresh-dependencies
-        ```
+```bash
+./gradlew clean build -x test --refresh-dependencies
+```
 
-        `--refresh-dependencies` 选项会刷新依赖项，但不会重新生成 `gradle/verification-metadata.xml`。如果依赖校验仍然失败，请勿仅为绕过校验而重新生成该元数据。请确认当前源码未被修改；如需进一步帮助，请联系 java-tron 维护者。
+* `--refresh-dependencies` 会刷新依赖项，但不会重新生成 `gradle/verification-metadata.xml`。如果依赖校验仍然失败，请勿为绕过校验而擅自重新生成该元数据；请核查源码未被修改，并联系 `java-tron` 维护者。
+* 编译完成后，`FullNode.jar` 将生成于 `java-tron/build/libs/` 目录中。
 
-    * 编译完成后，`FullNode.jar` 文件将在 `java-tron/build/libs/` 目录中生成。
+## 启动 java-tron 节点
 
-## 启动 java-tron 节点 { #starting-a-java-tron-node }
+全节点作为 TRON 网络入口，通过 HTTP、gRPC 与 JSON-RPC 提供接口，参与共识与交易处理。
 
-全节点作为 TRON 网络的入口，通过 HTTP 和 RPC API 提供完整接口。客户端可借助这些端点执行资产转账、部署智能合约并调用链上逻辑。全节点必须接入 TRON 网络，才能参与共识与交易处理。
+### TRON 网络类型
 
-### TRON 网络类型 { #network-types }
+* **主网（Mainnet）**：承载真实价值（TRX、TRC-20 等）的公共区块链。配置文件：[config.conf](https://github.com/tronprotocol/java-tron/blob/master/framework/src/main/resources/config.conf)。
+* **[Nile 测试网（Testnet）](https://nileex.io/)**：新功能与治理提案率先上线的测试网，代码版本通常领先主网。配置文件：[config-nile.conf](https://github.com/tron-nile-testnet/nile-testnet/blob/master/framework/src/main/resources/config-nile.conf)。
+* **[Shasta 测试网](https://shasta.tronex.io/)**：参数与软件版本同主网保持同步的最终测试环境。
+* **私有网络**：用于测试、开发或特定业务场景的定制化 TRON 网络。
 
-TRON 网络主要分为以下几类：
-
-- **主网（Mainnet）**  
-  承载真实价值（TRX、TRC-20 token 等）的公共区块链，由庞大的去中心化网络保障安全。
-
-- **[Nile 测试网（Testnet）](https://nileex.io/)**  
-  面向未来的测试网，新功能和治理提案会率先在此上线，供开发者体验，因此其代码版本通常领先于主网。
-
-- **[Shasta 测试网](https://shasta.tronex.io/)**  
-  与主网的特性和治理提案保持高度一致，网络参数及软件版本与主网同步，为开发者提供接近真实的最终测试环境。
-
-- **私有网络**  
-  由私人实体搭建的定制化 TRON 网络，用于测试、开发或特定业务场景。
-
-启动全节点时，通过指定对应的配置文件即可选择网络：主网配置：[config.conf](https://github.com/tronprotocol/java-tron/blob/master/framework/src/main/resources/config.conf)；Nile 测试网配置：[config-nile.conf](https://github.com/tron-nile-testnet/nile-testnet/blob/master/framework/src/main/resources/config-nile.conf)
+**配置 hygiene 警告：** 通过 `-c` 传入的配置文件必须是**完整的配置副本**。传入仅包含少量覆盖字段的“稀疏配置文件”会导致其余参数回退至内部 `reference.conf` 默认值，而不会自动与主网 `config.conf` 合并。此外，切勿将 `seed.node.ip.list` 中的引导节点 IP 填入 `node.active`，否则会触发频繁断连及 `TIME_BANNED` 封禁。
 
 ### 使用 `tcmalloc` 优化内存占用
 
-在 Linux 上使用 `java -jar` 启动 java-tron 节点之前，请配置由 [gperftools](https://github.com/gperftools/gperftools) 提供的 `tcmalloc` 内存分配器，以帮助控制节点运行期间的内存占用。
+在 Linux 上使用 `java -jar` 启动节点前，请配置由 [gperftools](https://github.com/gperftools/gperftools) 提供的 `tcmalloc` 内存分配器以抑制运行期内存碎片与膨胀。
 
-!!! note
-    此优化仅适用于 Linux。在 macOS 上直接运行 java-tron 时，无需配置 `tcmalloc`。
-
-    4.8.1 及更高版本的 java-tron 官方 Docker 镜像已内置 `tcmalloc`，无需手动配置。
+**适用说明：** 此优化仅适用于 Linux；macOS 无需配置。`4.8.1` 及更高版本的官方 Docker 镜像已内置 `tcmalloc`，无需手动配置。
 
 1. **安装 gperftools 运行库**：
 
-    * **Ubuntu 22.04**：
+* **Ubuntu 22.04**：
 
-        ```bash
-        sudo apt update
-        sudo apt install libgoogle-perftools4
-        ```
+```bash
+sudo apt update
+sudo apt install libgoogle-perftools4
+```
 
-    * **Ubuntu 24.04 / Ubuntu 26.04 / Debian 13**：
+* **Ubuntu 24.04 / Ubuntu 26.04 / Debian 13**：
 
-        ```bash
-        sudo apt update
-        sudo apt install libgoogle-perftools4t64
-        ```
+```bash
+sudo apt update
+sudo apt install libgoogle-perftools4t64
+```
 
-    对于其他受支持的 Linux 发行版，请使用该发行版的包管理器安装提供 `libtcmalloc.so.4` 的软件包。
+其他受支持的 Linux 发行版请通过对应包管理器安装包含 `libtcmalloc.so.4` 的软件包。
 
-2. **定位并预加载库**：
+2. **定位并预加载库**（避免写死架构相关路径）：
 
-    库路径取决于 Linux 发行版和 CPU 架构。例如，基于 Debian 的 x86_64 系统通常将其安装在 `/usr/lib/x86_64-linux-gnu/` 目录下，而 ARM64 系统则使用 `/usr/lib/aarch64-linux-gnu/` 目录。请解析已安装库的路径，避免直接复制与特定架构绑定的路径：
+```bash
+TCMALLOC_PATH="$(ldconfig -p | awk '$1 == "libtcmalloc.so.4" {print $NF; exit}')"
 
-    ```bash
-    TCMALLOC_PATH="$(ldconfig -p | awk '$1 == "libtcmalloc.so.4" {print $NF; exit}')"
+if [ -z "$TCMALLOC_PATH" ]; then
+    echo "libtcmalloc.so.4 was not found" >&2
+    exit 1
+fi
 
-    if [ -z "$TCMALLOC_PATH" ]; then
-        echo "libtcmalloc.so.4 was not found" >&2
-        exit 1
-    fi
+export LD_PRELOAD="$TCMALLOC_PATH"
+export TCMALLOC_RELEASE_RATE=10
+```
 
-    export LD_PRELOAD="$TCMALLOC_PATH"
-    export TCMALLOC_RELEASE_RATE=10
-    ```
-
-    请在同一 Shell 中运行后续章节对应的 `java -jar` 启动命令，或将以上内容添加到节点启动脚本中的 Java 命令之前。
+请在同一 Shell 中运行后续 `java -jar` 启动命令，或将上述脚本置于启动脚本中 Java 命令之前。
 
 3. **验证是否已加载 `tcmalloc`**：
 
-    启动 FullNode 后，检查进程的内存映射：
+```bash
+FULLNODE_PID="$(pgrep -f 'FullNode.jar' | head -n 1)"
+grep tcmalloc "/proc/$FULLNODE_PID/maps"
+```
 
-    ```bash
-    FULLNODE_PID="$(pgrep -f 'FullNode.jar' | head -n 1)"
-    grep tcmalloc "/proc/$FULLNODE_PID/maps"
-    ```
+### 启动全节点连接主网
 
-    如果 `tcmalloc` 已生效，该命令将输出已加载的 `libtcmalloc` 库路径。
-
-### 启动全节点连接主网 { #starting-a-fullnode-on-the-tron-main-network }
-
-如果当前工作目录中不存在 `./config.conf`，以下命令将使用 JAR 中内置的 `config.conf` 启动主网 FullNode。如果存在 `./config.conf`，java-tron 会优先加载该文件。为避免歧义，可通过 `-c` 指定明确路径；完整的解析顺序请参阅[节点配置](configuration.md#configuration-files-and-precedence)。
+如果当前工作目录中不存在 `./config.conf`，以下命令将加载 JAR 内置的 `config.conf`；若存在 `./config.conf`，则优先加载它。生产环境建议通过 `-c` 显式指定完整配置文件路径：
 
 ```bash
 nohup java -jar build/libs/FullNode.jar &
 ```
 
-*   `nohup ... &`：在后台运行命令并忽略挂断信号。
-
-> 对于生产环境部署或长期运行的主网节点，请参考下方 [主网 FullNode 部署的 JVM 参数优化](#mainnet-fullnode-jvm-tuning) 章节，以获取完整的 Java 启动命令。
-
-使用以下命令查看全节点运行日志，可以看到区块同步进度，节点连接状态等信息：
+使用以下命令查看运行日志与区块同步进度：
 
 ```bash
 tail -F ./logs/tron.log
 ```
 
-使用 TRON 官方区块链浏览器 [TronScan](https://tronscan.org/#/) 查看主网交易、区块、账户、超级代表投票和治理指标等信息。
+**生产提示：** 长期运行或生产环境的主网节点，请使用下方 JVM 参数优化后的完整启动命令。
 
-请参见后续章节，了解在 Nile 测试网和私有网络中部署全节点的详细说明。
+#### 主网 FullNode 部署的 JVM 参数优化
 
-#### 主网 FullNode 部署的 JVM 参数优化 { #mainnet-fullnode-jvm-tuning }
+**不同内存规格推荐堆映射（`-Xmx`）：**
+* **16 GB RAM（最低规格）**：JDK 8 使用 `-Xms9G -Xmx12G`；JDK 17 使用 `-Xmx9G`。
+* **32 GB RAM（推荐规格）**：建议 `-Xmx` 设为总内存的约 40%，即 **`-Xms9G -Xmx13G`**。
+* **64 GB RAM（SR / 高性能节点）**：建议使用 **`-Xms9G -Xmx24G`**。
 
-为了在连接主网时获得更高的效率和稳定性，请参考以下针对不同架构的完整Java程序启动命令：
-
-##### x86_64（JDK 8）
+**x86_64（JDK 8，以 16 GB 基线为例；32 GB 服务器请将 `-Xmx12G` 调整为 `-Xmx13G`）：**
 
 ```bash
 nohup java -Xms9G -Xmx12G -XX:ReservedCodeCacheSize=256m \
-             -XX:MetaspaceSize=256m -XX:MaxMetaspaceSize=512m \
-             -XX:MaxDirectMemorySize=1G -XX:+PrintGCDetails \
-             -XX:+PrintGCDateStamps  -Xloggc:gc.log \
-             -XX:+UseConcMarkSweepGC -XX:NewRatio=3 \
-             -XX:+CMSScavengeBeforeRemark -XX:+ParallelRefProcEnabled \
-             -XX:+HeapDumpOnOutOfMemoryError \
-             -XX:+UseCMSInitiatingOccupancyOnly  -XX:CMSInitiatingOccupancyFraction=70 \
-             -jar build/libs/FullNode.jar -c framework/src/main/resources/config.conf &
+    -XX:MetaspaceSize=256m -XX:MaxMetaspaceSize=512m \
+    -XX:MaxDirectMemorySize=1G -XX:+PrintGCDetails \
+    -XX:+PrintGCDateStamps -Xloggc:gc.log \
+    -XX:+UseConcMarkSweepGC -XX:NewRatio=3 \
+    -XX:+CMSScavengeBeforeRemark -XX:+ParallelRefProcEnabled \
+    -XX:+HeapDumpOnOutOfMemoryError \
+    -XX:+UseCMSInitiatingOccupancyOnly -XX:CMSInitiatingOccupancyFraction=70 \
+    -jar build/libs/FullNode.jar -c framework/src/main/resources/config.conf &
 ```
 
-##### arm64（JDK 17）
+**arm64（JDK 17，以 16 GB 基线为例；32 GB 服务器请将 `-Xmx9G` 调整为 `-Xmx13G`）：**
 
 ```bash
 nohup java -Xmx9G -XX:+UseZGC \
-             -Xlog:gc,gc+heap:file=gc.log:time,tags,level:filecount=10,filesize=100M \
-             -XX:ReservedCodeCacheSize=256m \
-             -XX:+UseCodeCacheFlushing \
-             -XX:MetaspaceSize=256m \
-             -XX:MaxMetaspaceSize=512m \
-             -XX:MaxDirectMemorySize=1g \
-             -XX:+HeapDumpOnOutOfMemoryError \
-             -jar build/libs/FullNode.jar -c framework/src/main/resources/config.conf &
+    -Xlog:gc,gc+heap:file=gc.log:time,tags,level:filecount=10,filesize=100M \
+    -XX:ReservedCodeCacheSize=256m \
+    -XX:+UseCodeCacheFlushing \
+    -XX:MetaspaceSize=256m \
+    -XX:MaxMetaspaceSize=512m \
+    -XX:MaxDirectMemorySize=1g \
+    -XX:+HeapDumpOnOutOfMemoryError \
+    -jar build/libs/FullNode.jar -c framework/src/main/resources/config.conf &
 ```
 
-#### Java 启动参数解释
+#### Java 启动参数说明
 
-**通用内存参数：**
+* **通用内存参数**：
+  * `-Xms` / `-Xmx`：JVM 堆初始值与最大值。
+  * `-XX:MetaspaceSize` / `-XX:MaxMetaspaceSize`：元空间 GC 初始触发阈值与上限。
+  * `-XX:MaxDirectMemorySize`：限制 NIO 堆外直接内存使用量。
+  * `-XX:ReservedCodeCacheSize`：JIT 代码缓存上限；`-XX:+UseCodeCacheFlushing` 允许缓存满时自动回收。
+  * `-XX:+HeapDumpOnOutOfMemoryError`：发生 OOM 时导出堆转储文件。
+* **JDK 8（CMS GC）特有参数**：
+  * `-XX:+UseConcMarkSweepGC`：启用并发标记清除收集器。
+  * `-XX:NewRatio=3`：老年代与新生代比例设为 3:1。
+  * `-XX:+CMSScavengeBeforeRemark`：重新标记前先触发一次 Minor GC 缩短停顿。
+  * `-XX:+ParallelRefProcEnabled`：启用并行引用处理。
+  * `-XX:+UseCMSInitiatingOccupancyOnly` 与 `-XX:CMSInitiatingOccupancyFraction=70`：老年代占比达 70% 时强制启动回收。
+* **JDK 17（ZGC）特有参数**：
+  * `-XX:+UseZGC`：启用可扩展低延迟垃圾收集器 ZGC。
+  * `-Xlog:gc...`：统一 JVM GC 日志轮转（最多保留 10 个文件，每个 100 MB）。
 
-*   `-Xms` / `-Xmx`：设置 JVM 堆的初始值和最大值。
-    * 对于最低硬件要求（16 GB RAM 的服务器）：建议 JDK 8 使用 `-Xms9G -Xmx12G`；JDK 17 使用 `-Xmx9G`。
-    * 对于 RAM ≥32 GB 的服务器，建议将最大堆值（`-Xmx`）设置为总 RAM 的 40%，最小堆值设置为 `-Xms9G`。
-*   `-XX:MetaspaceSize`：设置触发垃圾回收的元空间初始阈值。
-*   `-XX:MaxMetaspaceSize`：设置元空间的最大值。
-*   `-XX:MaxDirectMemorySize`：限制 NIO Direct Byte Buffers 使用的内存。
-*   `-XX:ReservedCodeCacheSize`：设置 JIT 代码缓存的最大值。
-*   `-XX:+UseCodeCacheFlushing`：允许 JVM 在代码缓存满时刷新它。
-*   `-XX:+HeapDumpOnOutOfMemoryError`：如果发生 OutOfMemoryError，则将堆内存转储到文件。
+### 启动全节点连接 Nile / Shasta / 私有网络
 
-**JDK 8（CMS GC）特有参数：**
-
-*   `-XX:+UseConcMarkSweepGC`：启用并发标记清除（CMS）垃圾收集器。
-*   `-XX:NewRatio=3`：设置老年代与新生代的比例为 3:1。
-*   `-XX:+CMSScavengeBeforeRemark`：在 CMS 重新标记阶段之前触发一次 Minor GC，以减少暂停时间。
-*   `-XX:+ParallelRefProcEnabled`：启用并行引用处理，以减少暂停时间。
-*   `-XX:+UseCMSInitiatingOccupancyOnly` 和 `-XX:CMSInitiatingOccupancyFraction=70`：强制 CMS 在老年代使用率达到 70% 时开始回收。
-*   `-XX:+PrintGCDetails`、`-XX:+PrintGCDateStamps`、`-Xloggc:gc.log`：传统的 GC 日志记录设置。
-
-**JDK 17（ZGC）特有参数：**
-
-*   `-XX:+UseZGC`：启用 ZGC，一种可扩展的低延迟垃圾收集器。
-*   `-Xlog:gc...`：统一的 JVM 日志记录配置。示例配置了带有文件轮换（10 个文件，每个 100MB）的 GC 日志。
-
-### 启动全节点连接 Nile 测试网 { #starting-a-fullnode-on-the-nile-test-network }
-
-使用 `-c` 参数将节点指向对应网络的配置文件。由于 Nile 测试网可能包含主网尚未发布的新功能，**强烈建议**按照 [Nile 测试网源码编译指南](https://github.com/tron-nile-testnet/nile-testnet/blob/master/README.md#building-the-source-code) 编译源码。
+* **Nile 测试网**：由于可能包含主网未发布特性，强烈建议按 [Nile 源码编译指南](https://github.com/tron-nile-testnet/nile-testnet/blob/master/README.md#building-the-source-code) 编译后启动：
 
 ```bash
 nohup java -jar build/libs/FullNode.jar -c framework/src/main/resources/config-nile.conf &
 ```
 
-Nile 相关资源：区块浏览器、水龙头、钱包、开发者文档及网络统计信息，请访问 [nileex.io](https://nileex.io/)。
+* **Shasta 测试网**：不开放公共节点 P2P 同步，仅能通过 [TronGrid 端点](https://developers.tron.network/docs/trongrid) 以 API 方式访问。相关资源（浏览器、水龙头、钱包、开发者文档及网络统计）请访问 [shasta.tronex.io](https://shasta.tronex.io/)。
+* **私有网络**：请参阅 [私有网络指南](private_network.md)。
 
-### 接入 Shasta 测试网
+### 启动固化节点（SolidityNode）
 
-Shasta 不接受公共节点连接同步区块，仅可通过 TronGrid 端点以 API 方式访问；详情见 [TronGrid 服务](https://developers.tron.network/docs/trongrid)。
-Shasta 相关资源（浏览器、水龙头、钱包、开发者文档及网络统计）请访问 [shasta.tronex.io](https://shasta.tronex.io/)。
+固化节点仅从受信任的全节点（gRPC 端口 `50051`）同步固化区块：
 
-### 启动全节点连接私有网络
-
-如需为测试或开发搭建私有网络，请遵循 [私有网络指南](private_network.md)。
-
-### 启动固化节点 (SolidityNode)
-
-固化节点仅从受信任的全节点同步固化区块。受信任全节点通过配置文件进行配置，端口号为全节点的 grpc 服务端口。
-
-```properties
+```hocon
 node {
-  # trust node for solidity node
-  # trustNode = "ip:port"
   trustNode = "127.0.0.1:50051"
-  ...
 }
 ```
 
-从 4.8.1 版本开始，不再提供单独的 `SolidityNode.jar`。请通过向 `FullNode.jar` 传入 `--solidity` 参数来启动 SolidityNode，并根据本文开头所述的系统架构及对应 JDK 选择启动命令。
+从 `4.8.1` 版本开始不再提供独立的 `SolidityNode.jar`，请向 `FullNode.jar` 传入 `--solidity` 参数启动：
 
-#### x86_64（JDK 8）
+* **x86_64（JDK 8）**：
 
 ```bash
 java -Xmx24G -XX:+UseConcMarkSweepGC \
@@ -305,7 +247,7 @@ java -Xmx24G -XX:+UseConcMarkSweepGC \
     -c framework/src/main/resources/config.conf
 ```
 
-#### arm64（JDK 17）
+* **arm64（JDK 17）**：
 
 ```bash
 java -Xmx9G -XX:+UseZGC \
@@ -314,78 +256,83 @@ java -Xmx9G -XX:+UseZGC \
     -c framework/src/main/resources/config.conf
 ```
 
-`-XX:+UseConcMarkSweepGC` 是 JDK 8 参数，在 JDK 17 中不可用。
+**端口绑定偏移提示：** 在 `--solidity` 模式下，固化 gRPC 查询接口绑定在 `node.rpc.port`（默认 **`50051`**），而不是标准 FullNode 上的 `node.rpc.solidityPort`（`50061`）。
 
-#### 配置条件停机 { #configuring-conditional-shutdown }
+#### 配置条件停机
 
-固化节点支持与全节点相同的 `node.shutdown` 条件。可以将节点配置为：持久化时间或高度与目标值匹配的区块后关闭，或者从启动高度开始同步指定数量的区块后关闭。
+请在 `BlockTime`、`BlockHeight` 与 `BlockCount` 中仅配置一项（同时配置多项或 `BlockTime` 无效会导致启动失败）：
 
-请在 `BlockTime`、`BlockHeight` 和 `BlockCount` 中仅配置一项。例如：
-
-```properties
+```hocon
 node.shutdown = {
   # 与已持久化区块头时间匹配的 Quartz cron 表达式
   BlockTime = "54 59 08 * * ?"
-
   # 或者仅配置以下参数之一：
   # BlockHeight = 33350800
   # BlockCount = 12
 }
 ```
 
-| 参数 | 说明 |
-|---|---|
-| `BlockTime` | Quartz cron 表达式。节点持久化区块头时间满足该表达式的区块后关闭。 |
-| `BlockHeight` | 节点关闭时对应的目标持久化区块高度。请使用不低于节点当前头块高度的正数。负数按未配置处理。正数低于当前头块高度时，节点会启动失败。`0` 可以被接受，但通常不会形成有效的停机目标；如果当前头块高度也是 `0` 且未启用 `--p2p-disable`，节点会立即退出。请勿将 `0` 用作停机高度。 |
-| `BlockCount` | 从节点启动开始，再同步多少个区块后关闭。请使用大于 `0` 的值。值为 `0` 时节点会启动失败，负数按未配置处理。 |
+* **`BlockTime`**：Quartz cron 表达式，节点持久化满足条件的区块后自动关闭。
+* **`BlockHeight`**：目标持久化区块高度。请使用不低于当前头块高度的正数；正数低于头块高度会启动失败；负数按未配置处理；切勿将 `0` 用作停机高度。
+* **`BlockCount`**：从启动起再同步指定数量区块后关闭。必须大于 `0`；值为 `0` 启动失败，负数按未配置处理。
 
-如果同时启用了多个停机条件，或者 `BlockTime` 无效，参数初始化会失败，节点不会启动。
+### 启动轻量级全节点（Lite FullNode）
 
-### 启动出块节点 { #starting-a-block-production-node }
+磁盘资源受限时，可通过 `Toolkit.jar db lite` 对主网快照执行裁剪后启动 Lite FullNode（仅保留最近 `65,536` 个区块的快照窗口，需定期重新裁剪）。
 
-在上述全节点启动命令中添加 `--witness` 参数，`FullNode` 将作为**出块节点** (SR Node) 运行。出块节点除了支持全节点的所有功能外，还支持区块生产和交易打包。
+**历史裁剪报错说明（`java-tron v4.8.3+`）：** 当通过 API 或 JSON-RPC 查询低于 Lite FullNode 最低保留高度的历史区块、回执或日志时，节点将返回明确的错误码 **`4444`**（`Pruned history unavailable`）。
 
-**重要提示**:
+### 启动离线只读查询节点
 
-* 请确保您拥有一个超级代表 (SR) 账户并获得了足够的投票。如果您获得了前 27 名的投票，您需要启动一个 SR 节点来参与区块生产。
-    * 当节点账户尚未入选前 27 名 SR 时，使用 `--witness` 参数启动的节点仍会作为普通全节点运行。一旦该账户在维护阶段入选前 27 名 SR，节点就可以从接下来的 epoch 开始，在分配给它的出块时隙中出块。
-* 将 SR 代表账户的**私钥**填写到 `config.conf` 的 `localwitness` 列表中。
+如需在完全隔绝 P2P 网络的环境下执行本地数据检索与离线审计，可在启动命令中加入 `--p2p-disable true`。
 
-以下是 `localwitness` 配置示例：
+### 启动出块节点（SR Node）
 
-```json
-localwitness = [
-    650950B1...295BD812
-]
+在启动命令中添加 `--witness` 参数即可作为出块节点运行。账户未进入前 27 名 SR 时仍按普通全节点运行；进入前 27 名后自下一维护周期起参与出块。
+
+**保护好 SR 私钥：**
+* 生产环境**强烈推荐使用 Keystore + 密码方式**替代明文 `localwitness`。
+* 若临时使用 `config.conf`，务必限制文件权限为 `chmod 600 config.conf`（对 keystore 执行同等操作），且绝不可提交至 Git 仓库。
+
+### 统一 SR Keystore + 密码配置流程
+
+1. 注释掉 `config.conf` 中的 `localwitness`，取消 `localwitnesskeystore` 注释并填入相对路径（文件需位于启动目录或其子目录下）：
+
+```hocon
+localWitnessAccountAddress = "SR_ACCOUNT_BASE58CHECK_ADDRESS"
+localwitnesskeystore = ["B/localwitnesskeystore.json"]
 ```
 
-!!! warning "保护好 SR 私钥"
-    `localwitness` 列表以明文形式存储 SR 账户私钥，任何能读取该文件的人都可以接管你的 SR 产块权限，因此务必妥善保护：
-
-    - 限制文件权限，仅允许节点属主读取配置文件：`chmod 600 config.conf`（若使用 keystore 文件，请对其执行相同操作）。
-    - 切勿将含有真实私钥的配置文件提交到 Git——即使之后删除，私钥仍会保留在提交历史中。请将含密钥的文件放在仓库目录之外，并加入 `.gitignore`。
-    - 生产环境建议使用 keystore + 密码方式替代明文私钥（参见下文[使用 Keystore + 密码指定超级代表账户私钥](#keystore-password)）。
-
-对于运行在高性能服务器（例如，≥ 64GB 内存）上的 SR 节点，强烈建议使用以下优化的 Java 启动命令。这些配置旨在确保区块生产的最大稳定性和效率。请执行与您的环境相对应的命令：
-
-#### 选项 1：JDK 8（x86_64 架构）
+* 若获准出块的私钥对应地址与 SR 账户地址不同（如已通过 `witness permission` 委派权限），必须填写 `localWitnessAccountAddress` 为 SR 账户的 Base58Check 地址；否则节点无法为该 SR 出块。
+* 使用 `Toolkit.jar` 导入现有私钥生成加密 keystore（`FullNode.jar --keystore-factory` 已弃用，自 `4.8.1` 起不再提供独立 `KeystoreFactory.jar`）：
 
 ```bash
-nohup java -Xms9G -Xmx24G -XX:ReservedCodeCacheSize=256m \
+java -jar build/libs/Toolkit.jar keystore import
+```
+
+2. **安全启动出块节点（严禁在命令行使用明文 `--password`）：**
+
+**安全警告：** 切勿在 `nohup` 或脚本命令行中直接传入 `--password "your_password"`，这会导致 keystore 密码直接暴露在 `ps aux`、`/proc/<pid>/cmdline` 以及 Shell 历史记录中。请在 `tmux` / `screen` 会话中通过**人机交互方式**输入密码，或通过受保护的 `systemd` 凭据机制注入：
+
+* **x86_64（JDK 8，64 GB SR 节点）**：
+
+```bash
+java -Xms9G -Xmx24G -XX:ReservedCodeCacheSize=256m \
     -XX:MetaspaceSize=256m -XX:MaxMetaspaceSize=512m \
     -XX:MaxDirectMemorySize=1G -XX:+PrintGCDetails \
-    -XX:+PrintGCDateStamps  -Xloggc:gc.log \
+    -XX:+PrintGCDateStamps -Xloggc:gc.log \
     -XX:+UseConcMarkSweepGC -XX:NewRatio=3 \
     -XX:+CMSScavengeBeforeRemark -XX:+ParallelRefProcEnabled \
     -XX:+HeapDumpOnOutOfMemoryError \
-    -XX:+UseCMSInitiatingOccupancyOnly  -XX:CMSInitiatingOccupancyFraction=70 \
-    -jar build/libs/FullNode.jar --witness -c framework/src/main/resources/config.conf &
+    -XX:+UseCMSInitiatingOccupancyOnly -XX:CMSInitiatingOccupancyFraction=70 \
+    -jar build/libs/FullNode.jar --witness \
+    -c framework/src/main/resources/config.conf
 ```
 
-#### 选项 2：JDK 17（arm64 架构）
+* **arm64（JDK 17，64 GB SR 节点）**：
 
 ```bash
-nohup java -Xms9G -Xmx24G -XX:+UseZGC \
+java -Xms9G -Xmx24G -XX:+UseZGC \
     -Xlog:gc,gc+heap:file=gc.log:time,tags,level:filecount=10,filesize=100M \
     -XX:ReservedCodeCacheSize=256m \
     -XX:+UseCodeCacheFlushing \
@@ -393,41 +340,15 @@ nohup java -Xms9G -Xmx24G -XX:+UseZGC \
     -XX:MaxMetaspaceSize=512m \
     -XX:MaxDirectMemorySize=1g \
     -XX:+HeapDumpOnOutOfMemoryError \
-    -jar build/libs/FullNode.jar --witness -c framework/src/main/resources/config.conf &
+    -jar build/libs/FullNode.jar --witness \
+    -c framework/src/main/resources/config.conf
 ```
 
-### 主从模式的出块全节点 { #master-slave-mode-for-block-production-fullnodes }
+### 主从模式的出块全节点
 
-为了提高出块全节点的可靠性，可以部署多个相同账户的出块全节点，形成主从模式。当一个具有出块权限的账户部署大于等于两个节点时（推荐数量：2个，主节点及从节点各1个），需要完善各节点配置文件中的`node.backup`。`node.backup`的配置项说明如下：
+部署两个及以上同账户 SR 节点时，需配置 `node.backup`（`members` 仅填对端 IP 或不含方括号的 IPv6 地址，不含端口号与本机地址；域名每 60 秒重新解析一次）：
 
-```ini
-node.backup {
-  # udp listen port, each member should have the same configuration
-  port = 10001
-
-  # my priority, each member should use different priority
-  priority = 8
-
-  # time interval to send keepAlive message, each member should have the same configuration unit: ms
-  keepAliveInterval = 3000
-
-  # 对端节点的 IP 地址或域名列表，不能包含本机
-  members = [
-    # "ip-or-domain",
-    # "ip-or-domain"
-  ]
-}
-```
-
-`members` 中的每个条目可以是域名、IPv4 地址或 IPv6 地址。成员条目中不能包含端口，所有成员统一使用 `node.backup.port` 单独配置的 UDP 端口。与对等节点连接列表中的 IPv6 地址不同，`node.backup.members` 中的 IPv6 地址不使用方括号，并且不能包含前导或尾随空白字符。
-
-java-tron 在启动时会逐项校验备份成员，并将域名解析为 IP 地址。如果任一成员无法解析，参数初始化将失败，节点不会启动。节点启动后，`members` 中的域名会每 60 秒重新解析一次，以便 DNS 地址变更生效。如果刷新失败，java-tron 将继续使用之前解析得到的 IP 地址。
-
-比如，某个具有出块权限的账户部署了2个节点，两个节点的ip分别为192.168.0.100，192.168.0.101，那么他们的`node.backup`配置需如下所示：
-
-* ip为192.168.0.100的配置
-  
-```ini
+```hocon
 node.backup {
   port = 10001
   priority = 8
@@ -438,117 +359,101 @@ node.backup {
 }
 ```
 
-* ip为192.168.0.101的配置
+**核心运行机制：**
+* 仅当 `(系统时间 - 最新区块时间) < 3s`（同步至最新状态）时备份服务才会启动。
+* 高优先级节点故障恢复后不会自动抢回主节点身份，须待当前主节点故障后重新竞争。
+* **主从切换时间**：主节点故障后，从节点切换为主节点至少需要 `2 * keepAliveTimeout`，其中 **`keepAliveTimeout = keepAliveInterval * 6`**（默认约 18s，双阶段 `SLAVER -> INIT -> MASTER` 最少约 **36s**）。
+* **安全警告**：keep-alive UDP 报文无身份认证且源 IP 可伪造，必须在双节点防火墙中限制 `10001/udp` 仅允许配对 SR 节点内网互访，严禁暴露公网。
 
-```ini
-node.backup {
-  port = 10001
-  priority = 7
-  keepAliveInterval = 3000
-  members = [
-    "192.168.0.100"
-  ]
+## 优雅停机与 SR 零停机升级规范
+
+* **严禁使用 `SIGKILL`（`kill -9`）**：强杀进程会导致 LevelDB/RocksDB 数据库损坏及状态不一致，停机或重启务必发送 **`SIGTERM`**（`kill <PID>`）等待节点完成数据刷盘并安全退出。
+* **SR 零停机升级流程**：先升级并确认备用 SR 节点完成同步；平滑排空/下线原主节点（发送 `SIGTERM`）使备用节点接管出块；再完成原主节点版本升级与启动追块。
+
+## 在线节点与对等节点管理（`java-tron v4.8.3+`）
+
+`java-tron v4.8.3+` 新增 Admin JSON-RPC 接口（支持 `admin_listActivePeers`、`admin_addPeer`、`admin_removePeer`、`admin_disconnectPeer` 及持久化封禁 `admin_blockIp`），可通过本地 IPC 或仅限回环地址的 HTTP 调用：
+
+### 1. 使用本地 IPC（推荐）
+
+```bash
+# 单次命令行执行（适合本地监控脚本）
+java -jar build/libs/FullNode.jar \
+  --attach output-directory/ipc/<PID>.sock \
+  --exec "admin_listActivePeers text"
+```
+
+**IPC 运维约束：**
+* **路径长度与权限**：自定义 `socketDirectory` 必须是支持 POSIX 权限的已存在绝对路径，完整编码后的 socket 路径不得超过 **100 字节**；同主机多实例需使用独立目录。
+* **孤儿 Socket 清理**：异常崩溃可能遗留 `.sock` 文件并阻塞重启；删除前务必通过 `pgrep -f FullNode.jar` 确认无存活节点进程占用。
+
+### 2. 启用独立 Admin HTTP（仅限本机自动化）
+
+在 `config.conf` 中显式添加以下配置（默认模板未包含以防误暴露）：
+
+```hocon
+node.admin.http {
+  enable = true
+  listenAddress = "127.0.0.1"
+  port = 8575
+  virtualHosts = ["localhost"]
 }
 ```
 
-**注意**：
+**安全警告：** Admin HTTP 接口**无任何内置身份认证**，务必死锁绑定 `127.0.0.1` 回环地址，严禁对外暴露。
 
-* 节点只有同步到最新状态时才会启动备份服务，最新状态的定义为：（节点的系统时间 - 最新同步成功的区块时间） < 区块生产间隔（每个slot的时间，当前为3s）
-* 当一个priority高的节点出现故障失去主节点的身份，别的从节点竞争获得主节点的位置，在该priority高的节点恢复正常、重新具备出块的条件时，其不会自动获得主节点的身份，需要等到当前的主节点发生故障之后才能重新竞争获得。
-* 主从切换需要的时间：当主节点发生故障，从节点切换为主节点的时间最少需要2*keepAliveTimeout，其中keepAliveTimeout=keepAliveInterval * 6。需要2个keepAliveTimeout是因为从节点切换为主节点中间需要经过预备状态(INIT)的过渡，即从节点(SLAVER) -> 预备节点(INIT) -> 主节点(MASTER)。
+## 默认网络端口与防火墙策略
 
-!!! warning "限制主从通信 UDP 端口的访问"
-    如果您部署了一个主节点和一个从节点，请检查**两个节点**上的防火墙规则，确保用于传输 keep-alive 消息的主从通信 UDP 端口（`node.backup.port`，默认为 **10001**，或您自定义的端口）仅允许这两个节点通过该端口相互通信。
+* **P2P 共识与区块传播**
+  * **配置键**：`node.listen.port`
+  * **默认端口与协议**：`18888`（**TCP 与 UDP**）
+  * **防火墙策略**：**公网放行（`0.0.0.0/0`）** — TCP 负责区块/交易传播，UDP 负责 Kademlia DHT 节点发现。
+* **FullNode HTTP API（最新块头）**
+  * **配置键**：`node.http.fullNodePort`
+  * **默认端口与协议**：`8090`（TCP）
+  * **防火墙策略**：**仅限内网 / 可信网关**
+* **Solidity HTTP API（固化状态）**
+  * **配置键**：`node.http.solidityPort`
+  * **默认端口与协议**：`8091`（TCP）
+  * **防火墙策略**：**仅限内网 / 可信网关**
+* **PBFT HTTP API**
+  * **配置键**：`node.http.PBFTPort`
+  * **默认端口与协议**：`8092`（TCP）
+  * **防火墙策略**：**仅限内网 / 可信网关**
+* **FullNode gRPC API（最新块头）**
+  * **配置键**：`node.rpc.port`
+  * **默认端口与协议**：`50051`（TCP）
+  * **防火墙策略**：**仅限内网 / 可信网关**（同时作为 SolidityNode 的 `trustNode` 上游及 `--solidity` 模式固化查询端口）
+* **Solidity gRPC API（固化状态）**
+  * **配置键**：`node.rpc.solidityPort`
+  * **默认端口与协议**：`50061`（TCP）
+  * **防火墙策略**：**仅限内网 / 可信网关**
+* **PBFT gRPC API**
+  * **配置键**：`node.rpc.PBFTPort`
+  * **默认端口与协议**：`50071`（TCP）
+  * **防火墙策略**：**仅限内网 / 可信网关**
+* **以太坊兼容 JSON-RPC**
+  * **配置键**：`node.jsonrpc.httpFullNodePort`
+  * **默认端口与协议**：`8545`（TCP）
+  * **防火墙策略**：**仅限内网 / 可信网关**（默认关闭）
+* **Admin JSON-RPC HTTP（`java-tron v4.8.3+`）**
+  * **配置键**：`node.admin.http.port`
+  * **默认端口与协议**：`8575`（TCP）
+  * **防火墙策略**：**仅限本机回环（`127.0.0.1`）**（默认关闭，无内置鉴权）
+* **ZeroMQ 事件推送**
+  * **配置键**：`event.subscribe.native.bindport`
+  * **默认端口与协议**：`5555`（TCP）
+  * **防火墙策略**：**仅限内网索引器网络**（默认关闭）
+* **SR 主从协调通信**
+  * **配置键**：`node.backup.port`
+  * **默认端口与协议**：`10001`（**UDP**）
+  * **防火墙策略**：**严格私有白名单（仅限配对 SR 节点）**
+* **Prometheus 监控指标**
+  * **配置键**：`node.metrics.prometheus.port`
+  * **默认端口与协议**：`9527`（TCP）
+  * **防火墙策略**：**仅限内网监控网络**（默认关闭）
 
-    keep-alive 消息缺少身份认证，且 UDP 源 IP 地址可以被伪造。请确保该端口无法从公网访问，以降低伪造的 keep-alive 消息干扰出块的风险。
-
-## 优化与注意事项
-
-### 加快节点数据同步
-
-对于主网和 Nile 测试网，新节点启动后需要同步的数据量较大，将花费较长时间。您可以使用 [数据快照](backup_restore.md#data-snapshot-usage-steps) 来加快节点同步速度。
-
-操作步骤如下：
-
-1. 下载最新的数据快照。
-2. 将其解压至 `tron` 项目的 `output-directory` 目录下。
-3. 启动节点，节点将在数据快照的基础上继续同步。
-
-### 使用 Keystore + 密码指定超级代表账户私钥 { #keystore-password }
-
-为了避免以明文方式在配置文件中指定私钥，您可以选择使用 `keystore` 文件和密码的方式。
-
-1. **配置步骤**:
-    * 注释掉节点配置文件中的 `localwitness` 配置项。
-    * 取消 `localwitnesskeystore` 配置项的注释，并填入 `keystore` 文件的路径。
-    * 注意，`keystore` 文件需要放置在启动命令执行的当前目录或其子目录下。
-        * 例如，如果当前目录是 `A`，`keystore` 文件的路径是 `A/B/localwitnesskeystore.json`，则配置应为：
-
-        ```json
-        localwitnesskeystore = ["B/localwitnesskeystore.json"]
-        ```
-
-    * 对于已有的 SR，keystore 必须加密当前在链上获准出块地址所对应的私钥。默认情况下，这是 SR 账户地址；如果已通过 SR 的 witness permission 将出块权限分配给其他地址，则应使用该授权地址对应的私钥。使用 Toolkit 的 [`keystore import`](toolkit.md#import-a-private-key) 从现有私钥创建加密 keystore：
-
-        ```bash
-        # 将当前获准用于区块签名的私钥加密到 keystore 中
-        java -jar build/libs/Toolkit.jar keystore import
-        ```
-
-        如果获准用于区块签名的地址与 SR 账户地址不同，还需将 `localWitnessAccountAddress` 设置为 SR 账户的 Base58Check 地址：
-
-        ```properties
-        localWitnessAccountAddress = "SR_ACCOUNT_BASE58CHECK_ADDRESS"
-        localwitnesskeystore = ["B/localwitnesskeystore.json"]
-        ```
-
-        请将地址占位符替换为 SR 账户地址，并将 keystore 路径调整为存储获准用于区块签名的私钥的文件路径。如果省略 `localWitnessAccountAddress`，java-tron 会将签名私钥派生的地址用作见证人账户地址。当该地址与 SR 账户地址不同时，节点将无法为该 SR 出块。
-
-        迁移已有 SR 时，不要仅使用 `keystore new`：该命令会生成随机密钥，除非先将其派生地址配置为 SR 的 witness permission，否则该密钥无法为该 SR 出块。对于新的 SR 身份，或在有计划地轮换 witness permission 时，可以使用 [`keystore new`](toolkit.md#generate-a-keystore) 或 `wallet-cli` 的 `registerwallet` 命令生成新密钥，但必须在启动出块前完成相应的链上注册或权限更新。
-
-        `java -jar build/libs/FullNode.jar --keystore-factory` 仍为兼容目的保留，但已弃用，并将在未来版本中移除。从 4.8.1 版本开始，不再单独提供 `KeystoreFactory.jar`。
-
-1. **启动出块节点**:
-
-    * **不使用 `nohup` 命令，人机交互的方式启动节点（推荐）**
-        * **注意事项**: 此方式在启动节点时需要人机交互输入密码。建议使用会话保持工具，例如 `screen` 或 `tmux`。
-
-        在 x86_64（JDK 8）环境中：
-
-        ```bash
-        java -Xmx24G -XX:+UseConcMarkSweepGC \
-            -jar build/libs/FullNode.jar --witness \
-            -c framework/src/main/resources/config.conf
-        ```
-
-        在 arm64（JDK 17）环境中：
-
-        ```bash
-        java -Xmx24G -XX:+UseZGC \
-            -Xlog:gc,gc+heap:file=gc.log:time,tags,level:filecount=10,filesize=100M \
-            -jar build/libs/FullNode.jar --witness \
-            -c framework/src/main/resources/config.conf
-        ```
-
-        * 在节点启动过程中，系统会提示您输入密码。正确输入密码后，节点将完成启动。
-
-    * **使用 `nohup` 命令，直接在命令行中通过 `--password` 传入密码**
-
-        在 x86_64（JDK 8）环境中：
-
-        ```bash
-        nohup java -Xmx24G -XX:+UseConcMarkSweepGC \
-            -jar build/libs/FullNode.jar --witness \
-            -c framework/src/main/resources/config.conf \
-            --password "密码" > start.log 2>&1 &
-        ```
-
-        在 arm64（JDK 17）环境中：
-
-        ```bash
-        nohup java -Xmx24G -XX:+UseZGC \
-            -Xlog:gc,gc+heap:file=gc.log:time,tags,level:filecount=10,filesize=100M \
-            -jar build/libs/FullNode.jar --witness \
-            -c framework/src/main/resources/config.conf \
-            --password "密码" > start.log 2>&1 &
-        ```
+### 生产边界安全规则
+1. **入站默认拒绝**：云安全组与宿主机防火墙（`ufw` / `iptables` / `nftables`）仅对公网 `0.0.0.0/0` 放行 `18888/tcp` 与 `18888/udp`，拦截所有其他端口的外部入站流量。
+2. **公网 RPC 网关终结**：对外提供 RPC 服务必须经由 Nginx / Envoy 等网关终结 TLS、API Key 鉴权、方法白名单与单 IP 限流后再转发至内网 `java-tron` 端口。
+3. **隔离 SR 主从 UDP 流量**：将 `10001/udp` 绑定至私有 VPC 或 WireGuard 隧道，仅允许配对 SR 节点源 IP 通信。
