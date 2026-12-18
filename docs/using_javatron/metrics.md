@@ -19,6 +19,8 @@ Prometheus 监控默认关闭；启用后默认监听 `9527` 端口，可通过 
 
 有关 Prometheus 和旧版监控配置的详细说明，请参阅[事件订阅与监控](configuration.md#event-subscription-and-monitoring)。
 
+旧版 HTTP 接口 `/monitor/getstatsinfo` 和 gRPC 方法 `Monitor.GetStatsInfo` 均已弃用。请改用 Prometheus 的 `/metrics` 端点监控节点。
+
 ## 启动 java-tron 节点
 
 完成配置后，请参考[启动 java-tron 节点](installing_javatron.md#starting-a-java-tron-node)一节启动节点。

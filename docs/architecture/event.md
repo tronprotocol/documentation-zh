@@ -239,6 +239,7 @@ event.subscribe.topics = [
 - `blockNumber`: 区块高度。
 - `energyUsageTotal`: 交易消耗的能量（Energy）总量。
 - `energyFee`: 为支付能量费用而燃烧的 TRX 数量（以 `sun` 为单位）。
+- `energyUnitPrice`: 区块时间戳对应的能量单价（以 `sun` 为单位）。仅当 `ethCompatible = true` 且能获取区块内所有交易的执行结果时才填充此字段，默认值为 `0`。
 - `removed`: 如果该交易事件因主链切换而被回滚，则为 `true`；否则为 `false`。
 
 更多字段请参考 [TransactionLogTrigger](https://github.com/tronprotocol/java-tron/blob/develop/common/src/main/java/org/tron/common/logsfilter/trigger/TransactionLogTrigger.java)。
@@ -306,6 +307,13 @@ event.subscribe.topics = [
 - `contractlog`: 订阅原始合约日志。默认配置下，不包含通过 ABI 解码得到的合约事件所对应的原始日志，除非启用 `redundancy`。
 - `solidityevent`: 与 `contractevent` 对应，仅推送固化区块中的事件。
 - `soliditylog`: 与 `contractlog` 对应，仅推送固化区块中的日志，解码和冗余推送规则相同。
+
+启用 `contractParse` 后，解码器会跳过超出以下限制的 ABI 或单个事件定义。
+
+- **每个 ABI**：最多包含 1,024 个条目，其中非匿名事件最多 512 个。
+- **每个事件定义**：最多包含 64 个输入参数。事件名、参数名和参数类型各自不得超过 256 个 UTF-16 代码单元。
+
+如需接收未匹配任何事件定义的原始日志，请订阅 `contractlog` 或 `soliditylog`。
 
 合约事件中包含的主要字段：
 
@@ -783,7 +791,7 @@ event.subscribe = {
 * `native.useNativeQueue`: `true` 为使用内置消息队列，`false` 为使用事件插件
 * `enable`: 事件订阅的全局开关。内置队列必须将其设为 `true` 才能推送事件，除非同时指定了兼容保留的 `--es` 命令行参数。
 * `native.bindport`: ZeroMQ 发布者绑定端口。本例中为 `5555`，所以订阅者应连接的发布者地址为`"tcp://127.0.0.1:5555"`
-* `native.sendqueuelength`: 发送队列的长度，即当订阅者接收消息较慢的情况下，TCP 缓冲区最多容纳的发布者发布的消息数量，超过则丢弃
+* `native.sendqueuelength`: ZeroMQ 为每个订阅者维护的发送队列最多可容纳的消息数。如果订阅者接收过慢，队列满后可能会丢失消息。设为 `0` 或负数时，节点使用默认值 1,000 条。
 * `topics`: 订阅的 [事件类型](#event-types)，包括区块类型、交易类型等
 
 使用 V2.0 事件服务框架时，ZeroMQ 也支持历史事件回溯。将 `event.subscribe.version` 设为 `1`，并将 `event.subscribe.startSyncBlockNum` 设为大于 `0` 的区块高度，作为历史事件回溯的起点。历史回溯过程中，只处理高度低于节点最新固化区块高度的区块。节点必须保存生成所订阅事件所需的历史数据。事件会根据节点本地保存的区块链数据重新生成，并通过 ZeroMQ 发布。

@@ -17,6 +17,7 @@ nav:
       - Lite FullNode: using_javatron/litefullnode.md
       - 私链网络: using_javatron/private_network.md
       - 网络连接: using_javatron/connecting_to_tron.md
+      - Admin JSON-RPC: using_javatron/admin_rpc.md
       - 数据库配置: architecture/database.md
       - 事件订阅: architecture/event.md
       - 节点监控: using_javatron/metrics.md

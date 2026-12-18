@@ -251,7 +251,7 @@ seed.node = {
 对于 TRON 主网，可以使用[社区公共节点](https://developers.tron.network/docs/networks#public-node)作为种子节点。如果想要获取最新的 `seed.node.ip.list`，可以在官方的[配置文件](https://github.com/tronprotocol/java-tron/blob/master/framework/src/main/resources/config.conf)中查看。
 如果网卡支持 ipv6，可以使用上述列表中的 ipv6 地址格式的种子节点，将注释符 `#` 去掉即可。
 
-#### 对等节点配置中的域名
+#### 对等节点配置中的域名 { #domain-names-in-peer-configuration }
 
 从 GreatVoyage-v4.8.2 开始，`seed.node.ip.list`、`node.active`、`node.passive` 和 `node.fastForward` 除了支持 IP 地址外，还支持使用 `hostname:port` 格式的域名。这四个配置项中的 IPv6 地址必须使用 `[IPv6-address]:port` 格式，并且不能包含前导或尾随空白字符。
 
@@ -262,6 +262,8 @@ java-tron 在启动时将配置的域名解析为 IP 地址。解析时首先使
 只有 `node.backup.members` 中的域名会每 60 秒定时刷新，其他对等节点配置项中的域名不会自动刷新。
 
 这些对等节点配置项中的域名使用普通的 DNS A/AAAA 记录解析，与通过 `node.dns.treeUrls` 配置的 DNS 树节点发现机制不同。
+
+只有在自动检测 IPv4 地址失败且主机支持 IPv4 时，节点才会在 P2P 握手中通告 `node.discovery.external.ip` 指定的地址。该配置项可留空，也可填写不带端口的 IPv4 地址。虽然上述对等节点列表支持主机名和 IPv6 地址，但在此处填写这两类值会导致节点无法启动。可在启动日志中查看 `Local ipv4`，确认 P2P 握手实际使用的地址。
 
 #### 从数据库中读取的持久化节点
 
@@ -317,11 +319,12 @@ node {
 
 注意：`minConnections` 不能超过 `maxConnections`，`minActiveConnections` 不能超过 `minConnections`，否则节点会在启动时自动将其修正到合法范围内。
 
+等待完成 P2P 握手的入站连接有单独的数量限制。每个 IP 地址最多可有 2 个等待握手的连接，可信 IP 地址也不例外。待握手连接总数达到 1,016 后，仅可信 IP 地址可使用剩余名额，总数上限为 1,024。调高 `node.maxConnections` 不会提高这些上限。
 
 
 ### 主动连接（Active Peers） { #active-connection-active-peers }
 
-主动连接的目标节点来源于三部分：
+节点从配置的对等节点列表、节点发现机制和 DNS 树中选取主动连接的目标节点。
 
 - 配置的主动节点(高优先级)，不依赖于节点发现，即使节点发现没有开启，当前节点也会主动向这些节点发起连接。相关配置项：
 
@@ -353,18 +356,30 @@ node {
   ```
 
   相比较传统的静态种子节点列表，DNS 树机制在 P2P 网络引导方面具有节点动态更新、不易受攻击等优势。
-  
-可以看到，目前主动连接的目标节点来源只有两类，一类是配置的主动节点，一类是节点发现获取到的可连接节点。
+
+  如果您曾发布过 DNS 树，请参阅 [DNS 树迁移指南](https://github.com/tronprotocol/java-tron/blob/master/p2p/README.md#124-migration-for-previously-generated-tree-urls)，检查是否需要更新其 URL。
+
+### 发布 DNS 节点列表 { #publishing-a-dns-node-list }
+
+要发布 DNS 树，请设置 `node.dns.publish = true`，并在 `node.dns` 下配置以下参数。
+
+- 填写 `dnsDomain`、`dnsPrivate`、`accessKeyId` 和 `accessKeySecret`。`dnsPrivate` 为签名私钥，应使用 64 个十六进制字符表示。请妥善保管私钥和 DNS 服务商的访问凭证。
+- 将 `serverType` 设为 `"aws"` 并填写 `awsRegion`，或设为 `"aliyun"` 并填写 `aliyunDnsEndpoint`。
+- 将 `changeThreshold` 设为正数，将 `maxMergeSize` 设为 1 至 5 之间的整数。设为 `0` 时使用各自的默认值，分别为 `0.1` 和 `5`。其他超出范围的值会导致节点无法启动。
+
+### 在运行时管理对等节点 { #manage-peers-at-runtime }
+
+使用 [Admin JSON-RPC](admin_rpc.md) 可在不重启节点的情况下查看连接、管理对等节点，以及封禁或解封 IP 地址。
 
 ### 被动连接
 
-- `node.passive` 配置的节点。当这些节点主动向当前节点发起连接时，当前节点都会无条件的接受。
+接收入站连接时，节点会将 `node.passive` 中的 IP 地址视为可信地址。可信节点可跳过常规的连接数检查，但仍受握手数量限制和手动 IP 封禁列表的约束。
 
 ```properties
 node {
   ...
   passive = [
-    # Passive accept connection in any case
+    # 允许入站连接的可信对等节点
     # Sample entries:
     # "192.0.2.20:18888",
     # "passive.example.com:18888"
@@ -373,7 +388,7 @@ node {
  }
 ```
 
-- 其他节点。节点在发现其他节点的同时也会被其他节点发现，这些节点也有可能向当前节点主动发起连接。
+其他节点发现当前节点后，也可以主动向其发起连接。
 
 和节点发现基于 UDP 协议不一样，节点连接基于 TCP 协议 (Transmission Control Protocol)，但是被动连接绑定的端口号和节点发现绑定的端口号是一样的。如果一个节点为了安全起见，不想有被动连接，可以通过防火墙关闭 TCP 18888 端口实现。如果某个节点关闭了被动连接，整个网络拓扑会变成如下图所示：
 
@@ -470,7 +485,7 @@ curl http://127.0.0.1:8090/wallet/getnowblock
   
 - **未被动接受连接**
 
-    使用 `node.passive` 接收来自可信节点的主动连接。
+    检查监听端口和防火墙规则。如果对方是可信节点，请检查 `node.passive`，并确认其 IP 地址不在[手动封禁列表](admin_rpc.md#choose-a-peer-operation)中。
   
 - **Shasta 测试网不支持新节点加入**，请选择 Nile 测试网。
 

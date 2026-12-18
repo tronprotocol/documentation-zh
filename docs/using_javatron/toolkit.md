@@ -3,6 +3,7 @@
 TRON Toolkit 是一个集成了多种 `java-tron` 周边工具的实用程序，旨在简化节点维护和管理任务。未来，我们将持续为其添加更多功能，以提升开发者的使用体验。目前，Toolkit 提供了以下核心功能：
 
 * [数据存储分区](#database-partitioning-tool) - 解决链上数据增长带来的存储压力
+* [回填历史日志索引](#backfill-bloom) - 根据已保存的交易结果重建缺失的 SectionBloom 索引
 * [轻节点数据裁剪](#lite-fullnode-data-pruning) - 轻节点数据定期裁剪
 * [数据拷贝](#fast-data-copy-tool) - 实现数据库快速拷贝
 * [数据转换](#data-conversion-tool) - 支持 LevelDB 到 RocksDB 的数据库格式转换
@@ -50,7 +51,7 @@ Toolkit 的输出和退出码因命令而异。目前，Toolkit **不提供**全
 
 ## Keystore 管理 { #keystore-management }
 
-`keystore` 命令组用于管理 Web3 Secret Storage 格式的账户 keystore 文件，替代已弃用的交互式 `FullNode.jar --keystore-factory` 工作流。
+`keystore` 命令组用于管理 Web3 Secret Storage 格式的账户 keystore 文件。FullNode 不再支持 `--keystore-factory`，Toolkit 不再支持 `--sm2`。
 
 ```bash
 java -jar build/libs/Toolkit.jar keystore --help
@@ -81,7 +82,7 @@ java -jar build/libs/Toolkit.jar keystore new \
 
 ### 导入私钥 { #import-a-private-key }
 
-`keystore import` 用于导入以 64 个十六进制字符表示的 32 字节私钥，也接受 `0x` 或 `0X` 前缀。
+`keystore import` 用于导入以 64 个十六进制字符表示的 32 字节私钥，也接受 `0x` 或 `0X` 前缀。私钥的数值必须大于零且小于 secp256k1 曲线的阶。
 
 ```bash
 # 交互式输入私钥和密码
@@ -161,12 +162,18 @@ java -jar build/libs/Toolkit.jar keystore update T... \
 | `--password-file <file>` | `new`、`import`、`update` | 避免交互式密码提示。`new` 和 `import` 要求一行；`update` 要求恰好两行。 |
 | `--key-file <file>` | `import` | 从文件而非终端读取私钥。 |
 | `--force` | `import` | 允许为已有 keystore 的地址再创建一个 keystore。 |
-| `--sm2` | `new`、`import`、`update` | 使用 SM2 而非默认的 ECDSA。对于 `update`，必须与现有 keystore 使用的算法一致。 |
 
 密码和私钥输入文件必须是大小不超过 1,024 字节的普通文件；符号链接会被拒绝。`keystore new` 和 `keystore import` 设置的密码，以及 `keystore update` 提供的新密码，必须至少包含六个字符。为兼容旧 keystore，`keystore update` 不对当前密码应用这一最小长度限制。在 POSIX 系统上，Toolkit 会以仅所有者可访问的 `0600` 权限创建或重写 keystore 文件。
 
 !!! warning "保护临时密钥文件"
-    `--password-file` 和 `--key-file` 支持非交互式执行，但这些文件以明文保存敏感信息。请将它们存放在仓库之外，使用 `chmod 600` 将权限限制为当前用户，切勿提交到版本控制，并在不再需要时删除。
+    在 POSIX 文件系统上，如果 `--password-file` 或 `--key-file` 指定的文件向所属组或其他用户授予了任何权限，Toolkit 会拒绝读取该文件。使用前，请对每个文件执行 `chmod 600`。这些文件以明文保存敏感信息，请将其存放在仓库之外，并在不再需要时删除。
+
+如果 `crypto.kdfparams` 中的参数超出下表所列范围，Toolkit 会跳过该 keystore。若跳过后找不到匹配的 keystore，`keystore update` 会报错 `No keystore found for address`。FullNode 会在解密前拒绝加载此类 keystore。
+
+| 算法 | 参数取值范围 |
+|---|---|
+| scrypt | `n` 必须是 4,096 至 1,048,576 之间的 2 的幂。`r` 和 `p` 均为 1–8，`dklen` 为 32–128。 |
+| PBKDF2 | `c` 为 1–1,048,576，`dklen` 为 1–128。 |
 
 ## 数据存储分区工具 { #database-partitioning-tool }
 
@@ -244,6 +251,11 @@ storage {
 java -jar build/libs/Toolkit.jar db mv -d /data/tron/output-directory -c framework/src/main/resources/config.conf
 ```
 
+`db mv` 会先复制所有选定的数据库，再将各源目录替换为符号链接。如果迁移失败，请保持节点停机状态，确认失败发生在哪一步。
+
+* **复制失败**时，源数据库仍然完整。Toolkit 会尝试清理目标目录。重试前，请检查是否有残留的不完整副本。
+* **删除源目录或创建符号链接失败**时，目标目录中的数据可能是唯一完整的副本。请保留该副本，按照工具输出的提示恢复数据，并在重启节点前检查符号链接。
+
 #### 4. 重新启动 FullNode 服务 { #restart-the-fullnode-service }
 
 数据库迁移完成后，重新启动 `java-tron` 节点。
@@ -251,6 +263,41 @@ java -jar build/libs/Toolkit.jar db mv -d /data/tron/output-directory -c framewo
 [**FullNode 启动命令示例**](installing_javatron.md#starting-a-fullnode-on-the-tron-main-network)
 
 [**超级代表（SR）FullNode 启动命令示例**](installing_javatron.md#starting-a-block-production-node)
+
+## 回填历史日志索引 { #backfill-bloom }
+
+旧版节点在同时关闭 FullNode 和 Solidity 的 JSON-RPC HTTP 服务时，可能会跳过索引构建。`db backfill-bloom` 用于重建缺失的 `section-bloom` 索引，供 [`eth_getLogs`](../api/json-rpc/filter/eth_getLogs.md) 按地址和主题过滤日志。
+
+该工具依赖在 `storage.transHistory.switch = "on"` 时写入且仍保存在 `transactionRetStore` 中的交易结果，无法恢复缺失的交易回执。
+
+> **重要提示**
+>
+> 请使用已完成同步、即使未启用 JSON-RPC 也会构建索引的节点。保持节点运行，直到需要回填的区段全部超出检查点的重放范围，否则重放时可能会覆盖回填结果。节点停机期间，检查点不会推进。
+>
+> 随后，请**停止所有使用该数据库的进程**，包括节点本身。一次只能运行一个回填任务。
+
+`properties`、`transactionRetStore` 和非空的 `section-bloom` 必须使用相同的数据库引擎。
+
+### 命令与参数
+
+```bash
+# 完整命令
+java -jar build/libs/Toolkit.jar db backfill-bloom [-d <directory>] [-s <start>] [-e <end>] [-c <threads>] [-h]
+# 示例
+java -jar build/libs/Toolkit.jar db backfill-bloom -s 1000000 -e 2000000
+```
+
+**可选参数**
+
+*   `-d | --database-directory <string>`：数据库目录，默认为 `output-directory/database`。
+*   `-s | --start-block <integer>`：起始区块高度，默认值 `0` 表示 `transactionRetStore` 中最早的非零区块高度。
+*   `-e | --end-block <integer>`：结束区块高度，默认值 `0` 表示已持久化的最新区块高度。
+*   `-c | --max-concurrency <integer>`：最大工作线程数，取值范围为 1–128，默认为 `8`。
+*   `-h | --help`：显示帮助信息。
+
+回填范围包含起始和结束区块。若指定的范围超出可用区块高度，Toolkit 会将其缩小至可用范围。
+
+即使命令执行成功，也请检查输出中的 `Blocks without transactionRet`。Toolkit 会跳过没有交易结果的区块，对空块而言这是正常现象。如果回填中断，请对同一范围重新执行命令。
 
 ## 轻节点数据裁剪工具 { #lite-fullnode-data-pruning }
 

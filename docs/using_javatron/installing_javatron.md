@@ -35,7 +35,7 @@ java-tron 节点目前支持在 x86_64 和 arm64 架构上运行（arm64 架构�
 
 您可以在 [这里](https://github.com/tronprotocol/java-tron/releases) 直接下载官方提供的客户端，也可以自行通过编译源码来打包客户端。
 
-### 编译 java-tron 前的先决条件
+### 编译 java-tron 前的先决条件 { #prerequisites-for-compiling-java-tron }
 
 在编译 java-tron 之前，请确保您具备：
 
@@ -124,6 +124,31 @@ TRON 网络主要分为以下几类：
   由私人实体搭建的定制化 TRON 网络，用于测试、开发或特定业务场景。
 
 启动全节点时，通过指定对应的配置文件即可选择网络：主网配置：[config.conf](https://github.com/tronprotocol/java-tron/blob/master/framework/src/main/resources/config.conf)；Nile 测试网配置：[config-nile.conf](https://github.com/tron-nile-testnet/nile-testnet/blob/master/framework/src/main/resources/config-nile.conf)
+
+### 使用启动脚本 { #using-the-startup-scripts }
+
+#### 使用 `start.sh` 启动和停止节点 { #starting-and-stopping-a-node-with-startsh }
+
+请先确认 [JDK 版本要求](#prerequisites-for-compiling-java-tron)，将 [`start.sh`](https://github.com/tronprotocol/java-tron/blob/master/start.sh)、`FullNode.jar` 和 `config.conf` 放在同一目录下，然后在该目录中运行以下命令启动节点。如果脚本在节点目录中识别到匹配的进程，就会重启该节点。如果您之前手动启动了节点，请先将其停止，以免启动第二个实例。
+
+```bash
+bash start.sh --run
+```
+
+如需停止节点，请在同一目录中运行 `bash start.sh --stop`。
+
+如需下载并启动主网节点，请运行 `bash start.sh --release --run`。脚本会将主网配置文件和适用于当前 CPU 架构的 JAR 文件下载到 `FullNode/` 目录，并在启动节点前验证 JAR 文件的 GPG 签名。有关运行环境要求和可用选项，请参阅[启动脚本使用指南](https://github.com/tronprotocol/java-tron/blob/master/shell.md)。
+
+#### 使用 Docker 启动主网节点 { #starting-a-mainnet-node-with-docker }
+
+请先确认已满足 [Docker 运行要求](https://github.com/tronprotocol/java-tron/blob/master/docker/docker.md#prerequisites)，然后在 java-tron 仓库根目录下运行以下命令。
+
+```bash
+bash docker/docker.sh --pull
+bash docker/docker.sh --run
+```
+
+默认情况下，脚本将 HTTP 端口（`8090`）和 gRPC 端口（`50051`）绑定到宿主机的 `127.0.0.1`，并在宿主机的所有网络接口上通过 TCP 和 UDP 发布 P2P 端口 `18888`。有关配置选项，请参阅 [Docker 使用指南](https://github.com/tronprotocol/java-tron/blob/master/docker/docker.md)。
 
 ### 使用 `tcmalloc` 优化内存占用
 
@@ -318,13 +343,13 @@ java -Xmx9G -XX:+UseZGC \
 
 #### 配置条件停机 { #configuring-conditional-shutdown }
 
-固化节点支持与全节点相同的 `node.shutdown` 条件。可以将节点配置为：持久化时间或高度与目标值匹配的区块后关闭，或者从启动高度开始同步指定数量的区块后关闭。
+固化节点支持与全节点相同的 `node.shutdown` 条件。节点持久化目标区块后，会在收到下一个区块时停机。全节点（FullNode）在即将停机时可能对交易广播请求返回 `SERVER_BUSY`。
 
 请在 `BlockTime`、`BlockHeight` 和 `BlockCount` 中仅配置一项。例如：
 
 ```properties
 node.shutdown = {
-  # 与已持久化区块头时间匹配的 Quartz cron 表达式
+  # 启动时头块时间戳之后的第一个 08:59:54 UTC
   BlockTime = "54 59 08 * * ?"
 
   # 或者仅配置以下参数之一：
@@ -335,7 +360,7 @@ node.shutdown = {
 
 | 参数 | 说明 |
 |---|---|
-| `BlockTime` | Quartz cron 表达式。节点持久化区块头时间满足该表达式的区块后关闭。 |
+| `BlockTime` | 使用 UTC 时间的 Quartz cron 表达式。节点启动时，以当前头块的时间戳为基准，计算此后第一个符合表达式的时刻，并将时间戳大于或等于该时刻的第一个区块作为目标区块。 |
 | `BlockHeight` | 节点关闭时对应的目标持久化区块高度。请使用不低于节点当前头块高度的正数。负数按未配置处理。正数低于当前头块高度时，节点会启动失败。`0` 可以被接受，但通常不会形成有效的停机目标；如果当前头块高度也是 `0` 且未启用 `--p2p-disable`，节点会立即退出。请勿将 `0` 用作停机高度。 |
 | `BlockCount` | 从节点启动开始，再同步多少个区块后关闭。请使用大于 `0` 的值。值为 `0` 时节点会启动失败，负数按未配置处理。 |
 
@@ -349,9 +374,11 @@ node.shutdown = {
 
 * 请确保您拥有一个超级代表 (SR) 账户并获得了足够的投票。如果您获得了前 27 名的投票，您需要启动一个 SR 节点来参与区块生产。
     * 当节点账户尚未入选前 27 名 SR 时，使用 `--witness` 参数启动的节点仍会作为普通全节点运行。一旦该账户在维护阶段入选前 27 名 SR，节点就可以从接下来的 epoch 开始，在分配给它的出块时隙中出块。
-* 将 SR 代表账户的**私钥**填写到 `config.conf` 的 `localwitness` 列表中。
+* 在生产环境中，请将 SR 授权的出块签名私钥保存在[加密的 keystore 文件](#keystore-password)中，并在启动时输入密码。
 
-以下是 `localwitness` 配置示例：
+通过 `localwitness` 或 `-p`（`--private-key`）提供明文私钥的方式均已弃用。以出块模式（`-w` 或 `--witness`）启动节点时，如果使用其中任一方式，节点会在日志中记录警告。
+
+如果提供的私钥不是有效的 32 字节 secp256k1 私钥，节点将启动失败。以下示例展示了旧版 `localwitness` 的配置格式，其中的私钥仅显示首尾几位。
 
 ```json
 localwitness = [
@@ -364,14 +391,15 @@ localwitness = [
 
     - 限制文件权限，仅允许节点属主读取配置文件：`chmod 600 config.conf`（若使用 keystore 文件，请对其执行相同操作）。
     - 切勿将含有真实私钥的配置文件提交到 Git——即使之后删除，私钥仍会保留在提交历史中。请将含密钥的文件放在仓库目录之外，并加入 `.gitignore`。
-    - 生产环境建议使用 keystore + 密码方式替代明文私钥（参见下文[使用 Keystore + 密码指定超级代表账户私钥](#keystore-password)）。
 
-对于运行在高性能服务器（例如，≥ 64GB 内存）上的 SR 节点，强烈建议使用以下优化的 Java 启动命令。这些配置旨在确保区块生产的最大稳定性和效率。请执行与您的环境相对应的命令：
+对于运行在高性能服务器（例如，≥ 64GB 内存）上的 SR 节点，强烈建议使用以下优化的 Java 启动命令。这些配置有助于提高出块的稳定性和效率。请选择适合您所在平台的命令。
+
+如果使用加密的 keystore 文件，请先启动 `tmux` 或 `screen` 会话，在会话中以前台方式运行命令，并按提示输入密码。
 
 #### 选项 1：JDK 8（x86_64 架构）
 
 ```bash
-nohup java -Xms9G -Xmx24G -XX:ReservedCodeCacheSize=256m \
+java -Xms9G -Xmx24G -XX:ReservedCodeCacheSize=256m \
     -XX:MetaspaceSize=256m -XX:MaxMetaspaceSize=512m \
     -XX:MaxDirectMemorySize=1G -XX:+PrintGCDetails \
     -XX:+PrintGCDateStamps  -Xloggc:gc.log \
@@ -379,13 +407,13 @@ nohup java -Xms9G -Xmx24G -XX:ReservedCodeCacheSize=256m \
     -XX:+CMSScavengeBeforeRemark -XX:+ParallelRefProcEnabled \
     -XX:+HeapDumpOnOutOfMemoryError \
     -XX:+UseCMSInitiatingOccupancyOnly  -XX:CMSInitiatingOccupancyFraction=70 \
-    -jar build/libs/FullNode.jar --witness -c framework/src/main/resources/config.conf &
+    -jar build/libs/FullNode.jar --witness -c framework/src/main/resources/config.conf
 ```
 
 #### 选项 2：JDK 17（arm64 架构）
 
 ```bash
-nohup java -Xms9G -Xmx24G -XX:+UseZGC \
+java -Xms9G -Xmx24G -XX:+UseZGC \
     -Xlog:gc,gc+heap:file=gc.log:time,tags,level:filecount=10,filesize=100M \
     -XX:ReservedCodeCacheSize=256m \
     -XX:+UseCodeCacheFlushing \
@@ -393,7 +421,7 @@ nohup java -Xms9G -Xmx24G -XX:+UseZGC \
     -XX:MaxMetaspaceSize=512m \
     -XX:MaxDirectMemorySize=1g \
     -XX:+HeapDumpOnOutOfMemoryError \
-    -jar build/libs/FullNode.jar --witness -c framework/src/main/resources/config.conf &
+    -jar build/libs/FullNode.jar --witness -c framework/src/main/resources/config.conf
 ```
 
 ### 主从模式的出块全节点 { #master-slave-mode-for-block-production-fullnodes }
@@ -506,7 +534,7 @@ node.backup {
 
         迁移已有 SR 时，不要仅使用 `keystore new`：该命令会生成随机密钥，除非先将其派生地址配置为 SR 的 witness permission，否则该密钥无法为该 SR 出块。对于新的 SR 身份，或在有计划地轮换 witness permission 时，可以使用 [`keystore new`](toolkit.md#generate-a-keystore) 或 `wallet-cli` 的 `registerwallet` 命令生成新密钥，但必须在启动出块前完成相应的链上注册或权限更新。
 
-        `java -jar build/libs/FullNode.jar --keystore-factory` 仍为兼容目的保留，但已弃用，并将在未来版本中移除。从 4.8.1 版本开始，不再单独提供 `KeystoreFactory.jar`。
+        请使用上述 Toolkit 命令管理 keystore。FullNode 不再支持 `--keystore-factory`，也不再单独提供 `KeystoreFactory.jar`。
 
 1. **启动出块节点**:
 
