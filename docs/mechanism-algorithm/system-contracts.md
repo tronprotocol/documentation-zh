@@ -65,7 +65,7 @@ TRON 网络支持多种不同类型的交易，比如 TRX 转账交易、TRC-10 
 
 * `owner_address`：创建账户的发起账户地址。
 * `account_address`： 将要创建的账户地址。
-* `type`：新账户的类型：`0` 表示普通账户（`Normal`），`1` 表示 `AssetIssue` 账户（创世账户使用此类型），`2` 表示智能合约账户（`Contract`）。
+* `type`：新账户的类型：`0` 表示普通账户（`Normal`），`1` 表示 `AssetIssue` 账户（创世账户使用此类型），`2` 表示智能合约账户（`Contract`）。对于 `AccountCreateContract`，只有 `type` 为 `Normal`（`0`）的交易才能进入交易池。
 
 将 `type` 设置为 `Contract` 不会部署智能合约。部署智能合约应使用 `CreateSmartContract`，该操作也会创建合约账户。
 

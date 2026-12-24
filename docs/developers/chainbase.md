@@ -96,6 +96,8 @@ java-tron 的共识遵循了一个原则：即超过2/3个超级代表认同的�
 
 而区块打包成功后，该节点会将向网络广播该区块，同时也在本地 apply该区块，而 apply 的逻辑则会对区块中的交易再次校验，所以在打包完区块后仍然需要执行回滚操作。
 
+<a id="rollback-when-forking"></a>
+
 ### 分叉链的状态回滚
 这是最后一种回滚的情况，区块链不可避免的会出现分叉的情况，尤其是基于 DPoS 这种出块速度较快的区块链系统更容易出现分叉的情况。
 
@@ -105,9 +107,9 @@ java-tron 在内存维护了一个如图所示的数据结构：
 
 
 
-java-tron保存了最近还未达成共识的所有区块。当出现分叉链时，根据最长链原则：假如分叉链的区块高度大于目前主链区块高度，则需要将分叉链切换成主链，切换时就需要回滚掉之前主链上的一部分区块直到它们共同的父区块，然后从该父区块处依次 apply 新的主链区块。
+java-tron 在内存中保存近期尚未确认的区块。根据[最长链原则](../mechanism-algorithm/dpos.md#longest-chain-principle)，只有当两条分支的共同祖先区块高度不低于最新固化高度时，节点才能切换到较长的分支。
 
-如图，深色部分的 fork A 原先为主链，由于fork B 的高度不断增长最终超过了 A 的高度，此时就需要回滚掉 fork A 中高度为1003、1002、1001的三个区块数据，然后依次 apply fork B 中 1001'、1002'、1003'、1004'区块。
+如图所示，分支 A 和 B 的共同祖先是区块 100。假设区块 100 是最新固化块，当分支 B 比分支 A 更长时，节点就可以切换到分支 B。节点先依次回滚分支 A 上的区块 103、102 和 101，再按顺序应用分支 B 上的区块 101 至 104。
 
 
 ## 状态回滚实现
@@ -127,6 +129,8 @@ java-tron保存了最近还未达成共识的所有区块。当出现分叉链�
 
 交易验证成功之后，没有问题的交易会放入pendingTransactionQueue，pendingTransactionQueue负责在生成区块时提供交易集合。如果节点为SR节点时，当轮到到它产块时，就从pendingTransactionQueue中拿出来全部或者部分（取决于pendingTransactionQueue中有多少交易）来生成一个区块。
 
+<a id="rollback-when-receiving-blocks"></a>
+
 ### 收到新区块时的状态回滚
 
 节点在收到新区块前也会收到交易广播或收到来自其他节点的交易广播，需要对接收到的交易进行验证来判断该交易是否能正确的执行，验证也就意味着需要改变状态，而验证成功的交易并不代表这个交易就一定能最终执行，还要再经过打包进区块和固化的过程，这步可以认为是提前先筛选掉那些明显错误的交易，这里只是验证。 所以新的区块到来时这些交易验证所产生的状态都是应该被回滚掉的；apply 区块时产生的状态变更不会在这一步（收到新区块时清理 pending 交易）被回滚，但在区块固化之前，其 applied 状态仍可能在 fork 切换时被回滚。
@@ -134,7 +138,7 @@ java-tron保存了最近还未达成共识的所有区块。当出现分叉链�
 ![image](https://raw.githubusercontent.com/tronprotocol/documentation-zh/master/images/chainbase_5.png)
 
 
-回滚时需要将pendingTransactionQueue中的交易挪至rePushTransactions，并清空pendingTransactionQueue，详细解释看图。
+回滚待处理交易产生的状态变更后，java-tron 根据已提交状态中的出块权限验证新区块的签名。区块处理完成后，节点将 `pendingTransactionQueue` 中尚未超时的交易移至 `rePushTransactions`，然后清空 `pendingTransactionQueue`。
 
 为什么新的区块到来后需要清空pendingTransactionQueue？首先明确一点，pendingTransactionQueue队列负责在生成区块时提供交易数据，也就是说存放的是验证过的可以直接打包进区块的交易，但是因为新的区块也会对账户状态进行变更，可能pendingTransactionQueue里面之前验证没问题的交易在apply新的区块后验证不通过（最简单的例子：新区块某笔交易是账户A花费了一部分token，导致账户A在队列中的某笔交易金额不够支付了）。将交易挪至rePushTransactions后会有后台线程专门负责对该队列中的交易再次验证，如果没有问题就再次放进pendingTransactionQueue，为产生区块提供数据。
 
@@ -162,6 +166,8 @@ SR生产区块前需要回滚，原因比较复杂，我们先考虑一个场景
 但是这种方案存在一个问题：假如该 SR 节点刚刚接收并 apply 一个新的区块，从前面的内容可知 pendingTransactionQueue 将被清空至rePushTransactions，此时正好轮到这个 SR 打包区块了，但 SR 的 pendingTransactionQueue 中没有什么交易。所以真正的实现是，产块时不止从 pendingTransactionQueue 读取交易，如果 pendingTransactionQueue 中交易较少时，还会从 rePushTransactions 中读取交易来放进区块，而通过上面的分析可知 rePushTransactions 中的交易有可能已经不能通过了，所以需要对交易再次进行验证。而正是因为有这个验证逻辑，才需要在出块前先将状态回滚。
 
 ![image](https://raw.githubusercontent.com/tronprotocol/documentation-zh/master/images/chainbase_7.png)
+
+`AccountPermissionUpdateContract` 和 `WitnessCreateContract` 都可能改变账户权限。SR 在打包区块时一旦遇到其中任一类交易，就会在本次打包中跳过同一账户发起的后续交易。节点再次使用受影响账户的待处理交易前，会重新验证这些交易的签名。
 
 生产区块的过程中会对交易再次验证，所以会产生状态变更，但这是只是区块生成， 还需要广播区块，由广播接受到的区块会真正的改变状态，所以生成区块所产生的状态变更也需要被回滚掉。如上图所示，当区块生产完成后， 还需要将session2'' 回滚掉。
 
