@@ -1,81 +1,63 @@
 # java-tron 发布包签名校验
 
-本文档旨在指导开发者如何对 TRON 的 java-tron 可执行文件进行签名校验，以确保所获取文件的**可靠性**和**完整性**。签名校验过程需要提供三个关键信息：待验证的可执行文件、文件的数字签名以及用于签名的私钥所对应的公钥。校验原理是根据可执行文件的内容和其签名反向推导出签名的公钥，并与 [java-tron](https://github.com/tronprotocol/java-tron) 公示的公钥进行比对。如果两者一致，则表明您获取的 java-tron 可执行文件是与 GitHub 上发布的一致且未被篡改的。
+本文档介绍如何校验 TRON 发布包的签名，以确认文件由 TRON 发布且未被修改。适用于 java-tron、wallet-cli 和 TRON Solidity 编译器。
 
-TRON 针对 java-tron 发布包的签名方式有所调整：
+## 概述 { #overview }
 
-* **2023 年 1 月 3 日及之后发布的新版本**：采用 **GPG 方式**进行签名和验签。
-* **2023 年 1 月 3 日之前发布的版本**：采用**指定 TRON 账户的公私钥方式**进行签名和验签。
+发布文件使用 GPG 签名。2023 年 1 月 3 日之前发布的 java-tron 版本使用 TRON 账户签名，校验方法见下文 TRON 地址签名验证流程。
 
-本文将详细介绍这两种签名验证流程。
+* **密钥**：每把 GPG 密钥包括主密钥（`pub`）和用于签名文件的签名子密钥（`sub`）。请用完整的主密钥指纹识别密钥，不要只看用户 ID 或短密钥 ID。
+* **获取**：指纹见[版本数据](#version-data)，公钥可从 `hkps://keyserver.ubuntu.com` 获取。无论从哪里获取，公钥都必须与公布的指纹一致。
+* **选用**：每个版本使用发布时在用的密钥签名，见[各版本签名密钥](#keys-by-version)。
+* **更换**：新密钥由旧密钥签名的迁移声明 `gpg-transition.asc` 确认。过渡版本还可以附带一份由新密钥签名的 `.new.sig`。签名子密钥到期前做出的签名，到期后依然有效。
 
 
 ## GPG 签名验证流程
 
-对于 2023 年 1 月 3 日之后发布的 java-tron 版本，您需要使用 GPG 进行签名验证。java-tron 可执行文件及其对应的签名文件会一并发布在 [GitHub Releases](https://github.com/tronprotocol/java-tron/releases) 页面。请按照以下步骤进行 GPG 签名验证。
-
 ### 1. 安装 GPG
 
-如果您已经安装了 GPG，可以跳过此步骤。否则，请根据您的操作系统执行以下命令进行安装：
-
-* **macOS**:
-
-    ```bash
-    brew install gpg
-    ```
-
-* **Debian、Ubuntu 或其他 Linux 发行版**:
-
-    ```bash
-    sudo apt install gpg
-    ```
+* **macOS**：`brew install gpg`
+* **Debian、Ubuntu 或其他 Linux 发行版**：`sudo apt install gpg`
 
 ### 2. 导入公钥
 
-如果您之前已经导入过公钥，请跳过此步骤，公钥只需导入一次。
-
-首先，从 [java-tron GitHub 仓库](https://github.com/tronprotocol/java-tron?tab=readme-ov-file#integrity-check) 获取 java-tron 发布包 GPG 签名的**公钥 Hash** 和 **UID**。例如：
-
-```text
-pub: 1254 F859 D2B1 BD9F 66E7 107D F859 BCB4 4A28 290B
-uid: build@tron.network
-```
-
-然后，根据公钥 Hash 将公钥从 GPG 公钥服务器导入到本地：
+按[各版本签名密钥](#keys-by-version)中该版本对应的密钥，用主密钥指纹导入。例如导入新密钥：
 
 ```bash
-gpg --recv-keys "1254 F859 D2B1 BD9F 66E7 107D F859 BCB4 4A28 290B"
+gpg --keyserver hkps://keyserver.ubuntu.com --recv-keys EF0DEC5E337108873D7F6CD8F250625566821CF5
 ```
 
-如果公钥导入成功，您将看到类似如下的输出：
-
-```bash
-gpg: 密钥 785FB96D2C7C3CA5：公钥 “build_tron <build@tron.network>” 已导入
-gpg: 处理的总数：1
-gpg: 已导入：1
-```
+每把密钥只需导入一次。如果公钥服务器提示 `No data`，请重试。
 
 ### 3. 验签
 
-假设您要验证的可执行文件为 `FullNode.jar`，其对应的签名文件为 `FullNode.jar.sig`。执行以下命令进行验签：
+下载发布文件及其签名文件后执行，例如：
 
 ```bash
 gpg --verify FullNode.jar.sig FullNode.jar
 ```
 
-如果签名验证通过，您将看到如下字样：
+输出中包含“完好的签名”（英文为 `Good signature`），且主密钥指纹与该版本对应的密钥一致，即为验证通过：
 
-```bash
-gpg: 签名建立于 五  1/ 6 12:21:51 2023 CST
-gpg:               使用 RSA 密钥 1254F859D2B1BD9F66E7107D F859BCB44A28290B
+```text
 gpg: 完好的签名，来自于 “build_tron <build@tron.network>” [未知]
-gpg: 警告：此密钥未被受信任签名认证！
-gpg:       没有证据表明此签名属于其声称的所有者。    
-主密钥指纹： 07B2 3298 AEA4 E006 BD9A  42DE 785F B96D 2C7C 3CA5
-子密钥指纹： 1254 F859 D2B1 BD9F 66E7  107D F859 BCB4 4A28 290B
+主密钥指纹： EF0D EC5E 3371 0887 3D7F  6CD8 F250 6255 6682 1CF5
 ```
 
-如果验证失败，则会显示 `已损坏的签名，来自于 “build_tron <build@tron.network>”` 字样。
+其他输出，例如提示密钥未被认证的“警告”，可以忽略。自 2027 年 1 月 3 日起，由旧密钥签名的版本还会多输出一行“注意：此密钥已过期！”，这是正常的。
+
+如果输出中出现“已损坏的签名”（英文为 `BAD signature`），说明文件已被修改或损坏，请不要使用。
+
+### 确认新密钥 { #confirm-the-new-key }
+
+首次使用新密钥前，请确认它已得到旧密钥的认可。从该项目的仓库下载迁移声明 `gpg-transition.asc`（例如 [java-tron 的迁移声明](https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.8.3/docs/gpg-transition.asc)），然后执行：
+
+```bash
+gpg --keyserver hkps://keyserver.ubuntu.com --recv-keys 07B23298AEA4E006BD9A42DE785FB96D2C7C3CA5
+gpg --verify gpg-transition.asc
+```
+
+输出中应包含“完好的签名”，以及 `1254F859D2B1BD9F66E7107DF859BCB44A28290B`，即旧签名子密钥。声明中写明的新密钥指纹应与[发布密钥](#release-keys)一致。
 
 
 ## TRON 地址签名验证流程
@@ -138,6 +120,30 @@ node -e 'console.log(require("tronweb").Trx.verifySignature(
 
 如果签名验证通过，将输出 `true`；否则，输出 `false`。
 
+
+## 版本数据 { #version-data }
+
+### 发布密钥 { #release-keys }
+
+```text
+旧密钥
+pub: 07B2 3298 AEA4 E006 BD9A 42DE 785F B96D 2C7C 3CA5
+sub: 1254 F859 D2B1 BD9F 66E7 107D F859 BCB4 4A28 290B
+
+新密钥
+pub: EF0D EC5E 3371 0887 3D7F 6CD8 F250 6255 6682 1CF5
+sub: A00C 68FF 75A2 E766 F17F 4E89 5537 B049 7A79 1BAA
+```
+
+### 各版本签名密钥 { #keys-by-version }
+
+| 项目 | 旧密钥 | 新密钥 |
+| :--- | :--- | :--- |
+| java-tron | GreatVoyage-v4.7.0.1 至 GreatVoyage-v4.8.3 | GreatVoyage-v4.8.3（`.new.sig`）及之后 |
+| wallet-cli | wallet-cli-4.7.0 至 wallet-cli-5.0.0 | wallet-cli-5.0.0 之后 |
+| TRON Solidity 编译器 | 0.8.34 及以前 | 0.8.34 之后 |
+
+签名文件以 `.sig` 附在各项目的 GitHub 发布页中，Solidity 编译器的签名在 [solc-bin](https://github.com/tronprotocol/solc-bin) 中也有。
 
 ### 历史版本签名信息 { #historical-version-signature-information }
 
