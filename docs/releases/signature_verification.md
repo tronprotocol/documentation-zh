@@ -27,7 +27,7 @@
 gpg --keyserver hkps://keyserver.ubuntu.com --recv-keys EF0DEC5E337108873D7F6CD8F250625566821CF5
 ```
 
-每把密钥只需导入一次。如果公钥服务器提示 `No data`，请重试。
+每把密钥只需导入一次。如果公钥服务器提示 `No data`，请重试。首次使用新密钥前，请先按[确认新密钥](#confirm-the-new-key)核对迁移声明。
 
 ### 3. 验签
 
@@ -44,7 +44,7 @@ gpg: 完好的签名，来自于 “build_tron <build@tron.network>” [未知]
 主密钥指纹： EF0D EC5E 3371 0887 3D7F  6CD8 F250 6255 6682 1CF5
 ```
 
-其他输出，例如提示密钥未被认证的“警告”，可以忽略。自 2027 年 1 月 3 日起，由旧密钥签名的版本还会多输出一行“注意：此密钥已过期！”，这是正常的。
+确认主密钥指纹与该版本对应的密钥一致后，可以忽略“警告：此密钥未被受信任签名认证！”。自 2027 年 1 月 3 日起，验证旧密钥签名的版本时，这条警告会换成“注意：此密钥已过期！”，这也是正常的。
 
 如果输出中出现“已损坏的签名”（英文为 `BAD signature`），说明文件已被修改或损坏，请不要使用。
 
@@ -139,7 +139,7 @@ sub: A00C 68FF 75A2 E766 F17F 4E89 5537 B049 7A79 1BAA
 
 | 项目 | 旧密钥 | 新密钥 |
 | :--- | :--- | :--- |
-| java-tron | GreatVoyage-v4.7.0.1 至 GreatVoyage-v4.8.3 | GreatVoyage-v4.8.3（`.new.sig`）及之后 |
+| java-tron | GreatVoyage-v4.7.0.1 至 GreatVoyage-v4.8.3 | GreatVoyage-v4.8.3 的 `.new.sig`；之后版本的 `.sig` |
 | wallet-cli | wallet-cli-4.7.0 至 wallet-cli-5.0.0 | wallet-cli-5.0.0 之后 |
 | TRON Solidity 编译器 | 0.8.34 及以前 | 0.8.34 之后 |
 
