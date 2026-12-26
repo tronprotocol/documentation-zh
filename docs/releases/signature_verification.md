@@ -1,145 +1,282 @@
-# java-tron 发布包签名校验
+# 验证 java-tron 发布包签名 { #java-tron }
 
-本文档旨在指导开发者如何对 TRON 的 java-tron 可执行文件进行签名校验，以确保所获取文件的**可靠性**和**完整性**。签名校验过程需要提供三个关键信息：待验证的可执行文件、文件的数字签名以及用于签名的私钥所对应的公钥。校验原理是根据可执行文件的内容和其签名反向推导出签名的公钥，并与 [java-tron](https://github.com/tronprotocol/java-tron) 公示的公钥进行比对。如果两者一致，则表明您获取的 java-tron 可执行文件是与 GitHub 上发布的一致且未被篡改的。
+在首次运行或升级 java-tron 之前，请验证所下载文件的数字签名，以确认文件由 java-tron 官方发布，且在签名后未被修改。
+{ #overview }
 
-TRON 针对 java-tron 发布包的签名方式有所调整：
+java-tron 的签名方式因版本而异。GreatVoyage-v4.7.0.1 及后续版本使用 [GPG 验签](#gpg)，更早的版本使用 [TRON 账户验签](#tron)。
 
-* **2023 年 1 月 3 日及之后发布的新版本**：采用 **GPG 方式**进行签名和验签。
-* **2023 年 1 月 3 日之前发布的版本**：采用**指定 TRON 账户的公私钥方式**进行签名和验签。
+## 使用 GPG 验签 { #gpg }
 
-本文将详细介绍这两种签名验证流程。
+使用 GPG 验签时，需要准备 JAR 文件、对应的签名文件以及用于验签的公钥。GPG 使用公钥验证文件的数字签名，您还需核对公钥指纹，以确认签名者的身份。
 
+### 1. 根据版本和签名文件选择公钥 { #keys-by-version }
 
-## GPG 签名验证流程
+打开 [GitHub Releases](https://github.com/tronprotocol/java-tron/releases)，找到目标版本，在 **Assets** 列表中查看 JAR 文件及其对应的签名文件。
 
-对于 2023 年 1 月 3 日之后发布的 java-tron 版本，您需要使用 GPG 进行签名验证。java-tron 可执行文件及其对应的签名文件会一并发布在 [GitHub Releases](https://github.com/tronprotocol/java-tron/releases) 页面。请按照以下步骤进行 GPG 签名验证。
+由于 java-tron 的签名密钥发生过变更，即使签名文件名相同，不同版本也可能需要使用不同的公钥验签。
 
-### 1. 安装 GPG
+下文将更换前后的签名密钥分别称为「旧密钥」和「新密钥」，对应的公钥分别称为「旧公钥」和「新公钥」。
 
-如果您已经安装了 GPG，可以跳过此步骤。否则，请根据您的操作系统执行以下命令进行安装：
+下表以 `FullNode.jar` 为例，列出了各版本的签名文件及对应的公钥。
 
-* **macOS**:
+| java-tron 版本 | 签名文件 | 验签公钥 |
+| :--- | :--- | :--- |
+| GreatVoyage-v4.7.0.1 至 GreatVoyage-v4.8.3（含） | `FullNode.jar.sig` | [旧公钥](#release-keys) |
+| 仅 GreatVoyage-v4.8.3 | `FullNode.jar.new.sig` | [新公钥](#release-keys) |
+| GreatVoyage-v4.8.3 之后 | `FullNode.jar.sig` | [新公钥](#release-keys) |
 
-    ```bash
-    brew install gpg
-    ```
+[GreatVoyage-v4.8.3](https://github.com/tronprotocol/java-tron/releases/tag/GreatVoyage-v4.8.3) 是更换签名密钥的过渡版本，为同一个 `FullNode.jar` 提供了两份签名：
 
-* **Debian、Ubuntu 或其他 Linux 发行版**:
+- `FullNode.jar.sig`：使用旧密钥生成。
+- `FullNode.jar.new.sig`：使用新密钥生成。
 
-    ```bash
-    sudo apt install gpg
-    ```
+**选择其中一份签名文件，并使用对应的公钥验签即可，无需同时验证两份签名。**
 
-### 2. 导入公钥
+从 **Assets** 列表中下载 JAR 文件和选定的签名文件，并将两者保存在同一目录下。
 
-如果您之前已经导入过公钥，请跳过此步骤，公钥只需导入一次。
+下文以 GreatVoyage-v4.8.3 的 `FullNode.jar` 和 `FullNode.jar.new.sig` 为例，演示如何使用新公钥验签。
 
-首先，从 [java-tron GitHub 仓库](https://github.com/tronprotocol/java-tron?tab=readme-ov-file#integrity-check) 获取 java-tron 发布包 GPG 签名的**公钥 Hash** 和 **UID**。例如：
+### 2. 安装 GPG 并导入公钥 { #import-key }
+
+#### 安装 GPG
+
+建议使用仍受官方维护的 GnuPG 版本。如果尚未安装 GPG，请根据操作系统选择安装命令：
+
+- **macOS（Homebrew）**：`brew install gnupg`
+- **Debian 或 Ubuntu**：`sudo apt install gnupg`
+
+#### 导入所需的公钥
+
+根据[第 1 步的对照表](#keys-by-version)，导入与签名文件对应的公钥。已导入的公钥无需重复导入。如果本地公钥长期未更新，建议在验签前刷新公钥信息，以获取密钥吊销、有效期变更等信息。
+
+**首次使用新公钥时，请确保本地已导入新旧两把公钥。** 旧公钥用于[验证密钥迁移声明](#confirm-the-new-key)，新公钥用于验证 JAR 文件的签名。
+
+**导入新公钥**
+
+```bash
+gpg --keyserver hkps://keyserver.ubuntu.com --recv-keys EF0DEC5E337108873D7F6CD8F250625566821CF5
+```
+
+**导入旧公钥**
+
+```bash
+gpg --keyserver hkps://keyserver.ubuntu.com --recv-keys 07B23298AEA4E006BD9A42DE785FB96D2C7C3CA5
+```
+
+如果公钥服务器返回 `No data`，请重试对应的导入命令。
+
+#### 核对公钥指纹
+
+在 GPG 的密钥列表中，主密钥和子密钥各有独立的指纹：
+
+- **主密钥（`pub`）** 用于认证子密钥。确认签名者身份时，请核对完整的主密钥指纹。
+- **签名子密钥（`sub`，标记为 `[S]`）** 用于签署发布文件。验签时，GPG 可能同时显示主密钥和签名子密钥的指纹。
+
+新旧密钥使用相同的用户 ID（`build_tron <build@tron.network>`）。请勿仅凭用户 ID 或短密钥 ID 判断公钥是否正确。
+
+运行 `gpg --fingerprint` 查看本地公钥的指纹。`pub` 下方是主密钥的完整指纹；部分 GPG 版本还会在 `sub` 下方显示子密钥的指纹。**首次使用新公钥时，请分别核对新旧两把公钥的主密钥指纹。**
+
+查看新公钥的指纹：
+
+```bash
+gpg --fingerprint EF0DEC5E337108873D7F6CD8F250625566821CF5
+```
+
+查看旧公钥的指纹：
+
+```bash
+gpg --fingerprint 07B23298AEA4E006BD9A42DE785FB96D2C7C3CA5
+```
+
+请将命令输出中 `pub` 下方的完整指纹与下方列出的[官方主密钥指纹](#release-keys)逐位比对。比对时可忽略空格。
+
+如果找不到公钥，请重新导入；如果指纹不匹配，请停止验签。
+
+#### java-tron 官方发布密钥指纹 { #release-keys }
 
 ```text
-pub: 1254 F859 D2B1 BD9F 66E7 107D F859 BCB4 4A28 290B
-uid: build@tron.network
+新密钥
+pub: EF0D EC5E 3371 0887 3D7F 6CD8 F250 6255 6682 1CF5
+sub: A00C 68FF 75A2 E766 F17F 4E89 5537 B049 7A79 1BAA
+
+旧密钥
+pub: 07B2 3298 AEA4 E006 BD9A 42DE 785F B96D 2C7C 3CA5
+sub: 1254 F859 D2B1 BD9F 66E7 107D F859 BCB4 4A28 290B
 ```
 
-然后，根据公钥 Hash 将公钥从 GPG 公钥服务器导入到本地：
+### 3. 首次使用新公钥时，验证迁移声明 { #confirm-the-new-key }
+
+java-tron 在更换签名密钥时发布了由旧密钥签署的迁移声明，其中包含新主密钥的指纹。首次使用新公钥时，请验证该声明，以确认新公钥的真实性。
+
+如果使用旧公钥验证 JAR 文件的签名，或此前已成功验证迁移声明并确认新公钥的指纹与声明一致，可直接进入[第 4 步](#verify-file)。
+
+打开 [java-tron 密钥迁移声明](https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.8.3/docs/gpg-transition.asc)，点击 **Download raw file**，下载原始文件 `gpg-transition.asc`。
+
+在文件所在目录执行以下命令。`--verify` 验证声明的签名，`--output -` 在终端中显示已签名的正文。
 
 ```bash
-gpg --recv-keys "1254 F859 D2B1 BD9F 66E7 107D F859 BCB4 4A28 290B"
+gpg --output - --verify gpg-transition.asc
 ```
 
-如果公钥导入成功，您将看到类似如下的输出：
+下文以英文环境下的 GPG 输出为例。实际提示信息可能因 GPG 版本和系统语言设置而有所不同。
+
+**如果 GPG 提示签署迁移声明的主密钥或签名子密钥已被吊销，请停止验证，并查阅 [java-tron 发布说明](https://github.com/tronprotocol/java-tron/releases)及官方安全公告。**
+
+命令输出包括 GPG 的验签结果和迁移声明的正文。请依次完成以下两项检查：
+
+**先确认声明由旧密钥签署。** 在 GPG 的验签结果中，确认出现 `Good signature`（完好的签名），且 `using RSA key` 后的完整指纹与[旧签名子密钥的指纹](#release-keys)一致：
+
+```text
+gpg:                using RSA key 1254F859D2B1BD9F66E7107DF859BCB44A28290B
+gpg: Good signature from "build_tron <build@tron.network>" [unknown]
+```
+
+如果 `using RSA key` 后只显示密钥 ID，请执行以下命令，查看实际签署声明的子密钥指纹：
 
 ```bash
-gpg: 密钥 785FB96D2C7C3CA5：公钥 “build_tron <build@tron.network>” 已导入
-gpg: 处理的总数：1
-gpg: 已导入：1
+gpg --status-fd 1 --verify gpg-transition.asc
 ```
 
-### 3. 验签
+如果输出中出现 `[GNUPG:] REVKEYSIG`，即使同时出现 `VALIDSIG`，也请停止验证。否则，找到以 `[GNUPG:] VALIDSIG` 开头的行，将紧跟在 `VALIDSIG` 后的完整指纹与第 2 步中「旧密钥」下的 `sub` 值逐位比对。请勿仅比对密钥 ID 或指纹的末尾几位。
 
-假设您要验证的可执行文件为 `FullNode.jar`，其对应的签名文件为 `FullNode.jar.sig`。执行以下命令进行验签：
+**再确认新公钥与声明一致。** 在第一条命令输出的声明正文中找到 `They will transition to the following new GPG key:`，将该段的 `primary key` 与第 2 步查到的新主密钥指纹逐位比对。比对时可忽略空格。
+
+```text
+primary key: EF0DEC5E337108873D7F6CD8F250625566821CF5
+```
+
+两项检查均通过后，再用新公钥验证 JAR 文件的签名。如果其中任一项检查未通过，请勿使用新公钥。若 GPG 提示密钥已过期或未受信任，请参阅[常见提示及处理方式](#gpg-messages)。
+
+### 4. 验证发布文件的签名 { #verify-file }
+
+在终端中进入 JAR 文件和签名文件所在的目录。验签命令的格式如下：
+
+```text
+gpg --verify <签名文件> <发布文件>
+```
+
+请将 `<签名文件>` 和 `<发布文件>` 替换为实际下载的文件名，不保留尖括号。GPG 会根据签名文件中的信息自动查找对应的公钥，无需在命令中指定公钥。
+
+本例下载的签名文件为 `FullNode.jar.new.sig`，验签命令如下：
 
 ```bash
-gpg --verify FullNode.jar.sig FullNode.jar
+gpg --verify FullNode.jar.new.sig FullNode.jar
 ```
 
-如果签名验证通过，您将看到如下字样：
+### 5. 核对验签结果 { #check-result }
+
+执行上述命令后，GPG 的部分输出如下：
+
+```text
+gpg:                using RSA key A00C68FF75A2E766F17F4E895537B0497A791BAA
+gpg: Good signature from "build_tron <build@tron.network>" [unknown]
+Primary key fingerprint: EF0D EC5E 3371 0887 3D7F  6CD8 F250 6255 6682 1CF5
+```
+
+只有同时满足以下三个条件，验签才通过：
+
+- **签名有效**：GPG 显示 `Good signature`（完好的签名），表示签名与 JAR 文件的内容匹配。
+- **主密钥指纹匹配**：验签结果中的主密钥指纹与[第 1 步](#keys-by-version)所选公钥的[官方指纹](#release-keys)一致。
+- **无密钥吊销警告**：GPG 未提示主密钥或签名子密钥已被吊销。
+
+本例使用新公钥。请将 `Primary key fingerprint` 一行的完整指纹与第 2 步中「新密钥」下的 `pub` 值逐位比对。比对时可忽略空格。
+
+如果验签结果中未显示 `Primary key fingerprint`，请参阅下文的[未显示主密钥指纹时如何处理](#missing-primary-fingerprint)。
+
+**如果以上任一条件不满足，或无法确认主密钥指纹，请勿运行该文件。** 请根据 GPG 的输出查阅[常见提示及处理方式](#gpg-messages)。
+
+#### 未显示主密钥指纹时如何处理 { #missing-primary-fingerprint }
+
+如果 GPG 未显示 `Primary key fingerprint`，可使用验签结果中 `using RSA key` 后的签名子密钥指纹查询对应的主密钥。
+
+本例中，签名子密钥的指纹为 `A00C68FF75A2E766F17F4E895537B0497A791BAA`。查询命令如下：
 
 ```bash
-gpg: 签名建立于 五  1/ 6 12:21:51 2023 CST
-gpg:               使用 RSA 密钥 1254F859D2B1BD9F66E7107D F859BCB44A28290B
-gpg: 完好的签名，来自于 “build_tron <build@tron.network>” [未知]
-gpg: 警告：此密钥未被受信任签名认证！
-gpg:       没有证据表明此签名属于其声称的所有者。    
-主密钥指纹： 07B2 3298 AEA4 E006 BD9A  42DE 785F B96D 2C7C 3CA5
-子密钥指纹： 1254 F859 D2B1 BD9F 66E7  107D F859 BCB4 4A28 290B
+gpg --fingerprint A00C68FF75A2E766F17F4E895537B0497A791BAA
 ```
 
-如果验证失败，则会显示 `已损坏的签名，来自于 “build_tron <build@tron.network>”` 字样。
+验证其他版本或签名文件时，请将示例中的指纹替换为本次验签输出中的签名子密钥指纹。如果 `using RSA key` 后只显示密钥 ID，可将该 ID 作为 `gpg --fingerprint` 的参数。
 
+**密钥 ID 仅用于查找公钥。** 请将查询结果中 `pub` 下方的完整指纹与第 2 步中对应的[官方主密钥指纹](#release-keys)逐位比对。如果查询结果包含多把公钥，或无法确认实际签名所用的密钥，请勿运行该文件。
 
-## TRON 地址签名验证流程
+### 常见提示及处理方式 { #gpg-messages }
 
-对于 2023 年 1 月 3 日之前发布的 java-tron 版本，其发布包均由 TRON 账户 `TKeAcHxgErbVXrG3N3TZiSV6AT566BHTj2` 进行签名。签名步骤如下：
+下表列出了英文环境下常见的 GPG 提示及处理方式。实际提示可能因 GPG 版本和系统语言设置而有所不同。
 
-1.  首先计算发布包可执行文件的 SHA256 哈希值。
-2.  然后使用该 TRON 账户的私钥对 SHA256 哈希值进行签名。
+| GPG 提示 | 含义和处理方式 |
+| :--- | :--- |
+| `no valid OpenPGP data found` | GPG 未能识别有效的 OpenPGP 数据。请检查签名文件或密钥迁移声明是否完整，并确认下载的是原始文件，而不是 GitHub 网页。 |
+| `Can't check signature: No public key` | GPG 未找到所需的公钥。请按[第 2 步](#import-key)导入对应的公钥，再重新验签。验证迁移声明时需要旧公钥。 |
+| `BAD signature`（已损坏的签名） | 签名与文件不匹配。先检查两者是否来自同一版本、文件名是否对应，再重新下载并验签。 |
+| `WARNING: This key has been revoked ...`、`WARNING: This subkey has been revoked ...` 或 `REVKEYSIG` | 主密钥或签名子密钥已被吊销。即使 GPG 显示 `Good signature`，也请停止验证。若正在验证迁移声明，请勿据此信任新公钥；若正在验证 JAR 文件，请勿运行该文件。请查阅 [java-tron 发布说明](https://github.com/tronprotocol/java-tron/releases)及官方安全公告，确认后续处理方式。 |
+| `WARNING: This key is not certified with a trusted signature!` | GPG 无法通过本地信任关系确认密钥持有者的身份。确认签名有效、完整的主密钥指纹匹配且未收到密钥吊销警告后，可以忽略这条信任警告。 |
+| `Note: This key has expired!` | 旧签名子密钥于 2027 年 1 月 3 日到期。到期前生成的签名不会因子密钥到期而失效。仍须核对签名和主密钥指纹，并确认 GPG 未提示密钥已被吊销。 |
 
-发布包的 SHA256 哈希值和签名结果可在本文档的 [历史版本签名信息](#historical-version-signature-information) 章节中查看，也可以在 [GitHub Releases 页面](https://github.com/tronprotocol/java-tron/releases) 查看。
+## 使用 TRON 账户验签 { #tron }
 
-在这里，我们使用 TRON 上流行的 JavaScript 库 [TronWeb](https://tronweb.network/docu/docs/intro/) 来演示验证签名的流程。 TronWeb 提供了 `Trx.verifySignature` 接口来验证签名。验证通过将返回 `true`，否则返回 `false`。请按照以下流程进行验证。
+在 GreatVoyage-v4.7.0.1 之前，java-tron 使用 TRON 账户对发布文件的 SHA-256 哈希值进行签名。官方签名账户的地址为 `TKeAcHxgErbVXrG3N3TZiSV6AT566BHTj2`。
 
-### 1. 安装 TronWeb
+验签时，先确认本地文件的哈希值与发布记录一致，再验证该哈希值的签名是否来自上述账户。**两项检查缺一不可。**
 
-如果您已经安装了 TronWeb，可以跳过此步骤。否则，请参照以下命令进行安装：
+下文以 `Odyssey-3.7` 的 `FullNode.jar` 为例。请从[历史版本签名信息](#historical-version-signature-information)或 [java-tron 发布页](https://github.com/tronprotocol/java-tron/releases)查找所下载版本的记录。验证 `FullNode.jar` 时，请使用同一版本下的 `FullNode sha256sum` 和 `FullNode signature`，不要混用 `SolidityNode` 的记录。
+
+### 1. 核对文件的 SHA-256 哈希值 { #check-sha256 }
+
+在文件所在目录中，根据操作系统选择一条命令执行。验证其他文件时，请将 `FullNode.jar` 替换为实际文件名。
+
+- **macOS**：`shasum -a 256 FullNode.jar`
+- **Linux**：`sha256sum FullNode.jar`
+
+命令输出的第一列是本地文件的 SHA-256 哈希值。请将这 64 个十六进制字符与发布记录中的 `sha256sum` 逐位比对。本例的预期值为：
+
+```text
+2fca93b09da4ac62641e03838e77fce99b4711ddb0c09aa91656c80fc9556d2e
+```
+
+如果两者不一致，请勿使用该文件。确认版本和文件名后，重新下载并核对。
+
+### 2. 验证哈希值的签名 { #check-tron-signature }
+
+[TronWeb](https://tronweb.network/docu/docs/intro/) 的 `Trx.verifySignature` 用于验证哈希值的签名是否来自指定的 TRON 账户。该方法**不会读取本地 JAR 文件**。
+
+验证其他版本或文件时，必须使用本地计算的 SHA-256 哈希值和对应的官方签名替换示例参数。直接运行未经修改的示例，只能验证示例中的哈希值与签名是否匹配。
+
+确认第 1 步中的哈希值一致后，在已安装 Node.js 和 npm 的环境中执行以下命令。如果当前项目已安装 TronWeb，可跳过安装步骤。
 
 ```bash
-npm install -g tronweb
+npm install tronweb
 ```
 
-### 2. 验证发布包的完整性
+在安装 TronWeb 的项目目录中运行以下示例。`Trx.verifySignature` 的三个参数按以下顺序填写：
 
-为了确保发布包的完整性，您需要检查其 SHA256 哈希值是否与发布信息中提供的哈希值一致。
-
-以 `Odyssey-3.7` 版本为例：
-
-* 发布包文件名为：`FullNode.jar`
-* 发布包的 SHA256 为：`2fca93b09da4ac62641e03838e77fce99b4711ddb0c09aa91656c80fc9556d2e`
-* 签名为：`21435e32131feb6d00ba8048df04e112e02569ec851064d8ecad2d4dd5da44b7628ddce16823dadfff6fd683fc58cee74964970621a845ee459e2c96a750de551b`
-
-在您的系统上执行以下命令来计算 `FullNode.jar` 的 SHA256 哈希值：
-
-* **macOS**:
-
-    ```bash
-    shasum -a 256 FullNode.jar
-    ```
-
-* **Debian、Ubuntu 和其他 Debian 衍生版系统**:
-
-    ```bash
-    sha256sum FullNode.jar
-    ```
-    
-将命令输出的哈希值与发布信息中提供的哈希值进行比对。
-
-### 3. 检查发布包签名
-
-使用 TronWeb 的 `Trx.verifySignature` 接口验证发布包的签名。在命令行中执行以下 JavaScript 代码：
+| 参数 | 填写内容 |
+| :--- | :--- |
+| 第一个参数：文件哈希值 | 使用第 1 步计算出的 SHA-256 哈希值，不包含文件名。 |
+| 第二个参数：签名账户地址 | 保留示例中的官方签名账户地址。 |
+| 第三个参数：签名 | 使用发布记录中与版本和文件名对应的 `signature` 值。 |
 
 ```bash
-# Trx.verifySignature(SHA256, ADDRESS, SIGNATURE));
-node -e 'console.log(require("tronweb").Trx.verifySignature(
-    "2fca93b09da4ac62641e03838e77fce99b4711ddb0c09aa91656c80fc9556d2e",
-    "TKeAcHxgErbVXrG3N3TZiSV6AT566BHTj2",
-    "21435e32131feb6d00ba8048df04e112e02569ec851064d8ecad2d4dd5da44b7628ddce16823dadfff6fd683fc58cee74964970621a845ee459e2c96a750de551b"
-  ))'
+node -e 'const { Trx } = require("tronweb");
+console.log(Trx.verifySignature(
+  "2fca93b09da4ac62641e03838e77fce99b4711ddb0c09aa91656c80fc9556d2e",
+  "TKeAcHxgErbVXrG3N3TZiSV6AT566BHTj2",
+  "21435e32131feb6d00ba8048df04e112e02569ec851064d8ecad2d4dd5da44b7628ddce16823dadfff6fd683fc58cee74964970621a845ee459e2c96a750de551b"
+))'
 ```
 
-如果签名验证通过，将输出 `true`；否则，输出 `false`。
+如果命令输出 `true`，且传入的哈希值与第 1 步核对过的本地文件哈希值一致，则验签通过。
 
+如果验签失败或命令执行异常，请根据以下情况排查：
+
+- **返回 `false` 或提示参数错误**：检查哈希值、签名账户地址和签名是否正确、完整。
+- **找不到 `node` 命令**：检查 Node.js 是否已正确安装。
+- **找不到 `tronweb` 模块**：确认已安装 TronWeb，并在安装该模块的项目目录中运行示例。
+
+**验签通过前，请勿运行该文件。**
 
 ### 历史版本签名信息 { #historical-version-signature-information }
+
+按版本找到对应文件。`sha256sum` 是文件的 SHA-256 哈希值，`signature` 是对该哈希值生成的签名。
 
 #### Odyssey-3.7
 
