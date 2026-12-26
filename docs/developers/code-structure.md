@@ -2,7 +2,7 @@
 ## 代码结构
 java-tron是基于Java语言开发的TRON网络客户端，它实现了TRON白皮书中所提到的所有功能，包括共识机制、密码学、数据库、TVM虚拟机、网络管理等。我们可以通过启动java-tron来运行一个TRON网络节点。在本文中，我们将详细描述java-tron的代码结构，介绍其各个功能模块的作用，便于开发者后续的代码分析与开发。
 
-java-tron采用模块化的代码结构，代码结构清晰，易于维护与扩展。java-tron 的核心由 7 个模块组成：[protocol](#protocol)、[common](#common)、[chainbase](#chainbase)、[consensus](#consensus)、[actuator](#actuator)、[crypto](#crypto)、[framework](#framework)，本文将分别介绍这 7 个核心模块的功能及其代码组织结构。除此之外，java-tron 还包含三个辅助模块：
+java-tron采用模块化的代码结构，代码结构清晰，易于维护与扩展。java-tron 的核心由 8 个模块组成：[protocol](#protocol)、[p2p](#p2p)、[common](#common)、[chainbase](#chainbase)、[consensus](#consensus)、[actuator](#actuator)、[crypto](#crypto)、[framework](#framework)，本文将分别介绍这 8 个核心模块的功能及其代码组织结构。除此之外，java-tron 还包含三个辅助模块：
 
 * `plugins` - 节点维护工具集（Toolkit），提供数据库的 lite、convert、copy、move、archive 等离线操作工具，以及密钥库管理命令
 * `platform` - CPU 架构适配模块，将 `common` 中的共享代码与构建时选择的 `x86` 或 `arm` 实现组合使用，包括数学运算和市场订单比较器
@@ -34,12 +34,41 @@ java-tron采用模块化的代码结构，代码结构清晰，易于维护与�
 
 * `api/` - java-tron节点对外提供的gRPC接口及数据结构
 * `core/` - 节点间及节点内部各个模块间通信的数据结构
-    * `Discover.proto` - 节点发现相关的数据结构
+    * `Discover.proto` - 定义 `Endpoint` 和 `BackupMessage`
     * `TronInventoryItems.proto` - 节点间区块传输相关数据结构
     * `contract/` - 合约相关的数据结构
     * `Tron.proto` - 其它重要的数据结构定义，其中包括账户、区块、交易、资源、超级代表、投票、提案相关的数据结构。
 
 
+
+### p2p
+
+[p2p](https://github.com/tronprotocol/java-tron/tree/master/p2p) 模块负责发现对等节点、管理 DNS 节点列表、建立和维护 TCP 连接以及收发保活消息。用于节点发现的 UDP 消息定义在 `p2p/src/main/proto/Discover.proto` 中。
+
+```
+|-- p2p/src/main
+    |-- java/org/tron/p2p
+    |   |-- P2pConfig.java
+    |   |-- P2pEventHandler.java
+    |   |-- P2pService.java
+    |   |-- base
+    |   |-- connection
+    |   |-- discover
+    |   |-- dns
+    |   |-- example
+    |   |-- exception
+    |   |-- stats
+    |   |-- utils
+    |-- proto
+        |-- Connect.proto
+        |-- Discover.proto
+```
+
+* `P2pService.java` - 启动和停止 P2P 服务，管理对等节点连接
+* `P2pEventHandler.java` - 定义与对等节点建立连接、断开连接以及收到消息时的回调方法
+* `connection/` - 管理 TCP 连接、握手和保活消息
+* `discover/` - 通过 UDP 发现对等节点
+* `dns/` - 发布和获取 DNS 节点列表
 
 ### common
 
@@ -52,7 +81,6 @@ common模块对公共组件和一些工具类进行了封装，比如异常处�
     |-- common
     |   |-- args
     |   |-- cache
-    |   |-- config
     |   |-- cron
     |   |-- entity
     |   |-- es
@@ -66,11 +94,12 @@ common模块对公共组件和一些工具类进行了封装，比如异常处�
     |   |-- setting
     |   |-- utils
     |-- core
-        |-- config
-        |-- db
-        |-- db2
-        |-- exception
-        |-- vm
+    |   |-- config
+    |   |-- db
+    |   |-- db2
+    |   |-- exception
+    |   |-- vm
+    |-- json
 ```
 
 
@@ -138,7 +167,7 @@ chainbase 模块是数据库层面的抽象，像 PoW、PoS、DPoS 这类基于�
         * `RevokingDatabase.java` 是数据库容器的接口，用于所有可回退数据库的管理，`SnapshotManager` 是该接口的一个实现
         * `TronStoreWithRevoking.java` 是支持可回退的数据库的基类，所有的可回退数据库都是它的具体实现，比如`BlockStore`，`TransactionStore`等
 
-> chainbase 模块的详细解析——交易处理、状态回滚、区块持久化与数据持久化——见 [ChainBase 深入解析](chainbase.md)。
+> chainbase 模块的详细解析——交易处理、状态回滚、区块固化与数据持久化——见 [ChainBase 深入解析](chainbase.md)。
 
 
 ### consensus
@@ -201,12 +230,13 @@ actuator模块定义的 Actuator 接口有4个方法：
 开发者也可以根据自身业务实现 Actuator 接口，来实现自定义交易类型的处理。
  
 ### crypto
-crypto是一个相对独立的模块，但也是非常重要的模块，java-tron中的数据安全几乎全由该模块来保证，目前支持SM2和ECKey加密算法。
+crypto 模块提供数字签名、地址派生和密钥库管理功能。
 
 [crypto](https://github.com/tronprotocol/java-tron/tree/develop/crypto)模块的路径为`https://github.com/tronprotocol/java-tron/tree/develop/crypto`，其目录结构如下：
 ```
 |-- crypto/src/main/java/org/tron
     |-- common
+    |   |-- bloom
     |   |-- crypto
     |       |-- Blake2bfMessageDigest.java
     |       |-- ECKey.java
@@ -214,10 +244,8 @@ crypto是一个相对独立的模块，但也是非常重要的模块，java-tro
     |       |-- Rsv.java
     |       |-- SignInterface.java
     |       |-- SignUtils.java
-    |       |-- SignatureInterface.java
     |       |-- cryptohash
     |       |-- jce
-    |       |-- sm2
     |       |-- zksnark
     |-- keystore
         |-- Credentials.java
@@ -226,12 +254,12 @@ crypto是一个相对独立的模块，但也是非常重要的模块，java-tro
         |-- WalletUtils.java
 ```
 
-* `common/crypto` - 提供密码学原语及其实现；`ECKey.java` 提供基于 secp256k1 的 ECDSA 实现，`sm2` 提供 SM2 签名实现，`zksnark` 提供零知识证明所用密码学原语的实现
+* `common/crypto` - 提供密码学原语及其实现。`ECKey.java` 提供基于 secp256k1 的 ECDSA 实现，`zksnark` 提供零知识证明所用密码学原语的实现
 * `keystore` - 提供密钥库文件管理工具
 
 ### framework
 
-framework是 java-tron 的核心模块，也是节点的入口，framework 模块负责各个模块的初始化及业务逻辑的跳转，framework包含了节点对外提供的服务、区块广播及处理流程；底层的节点发现与连接传输由外部依赖 libp2p 提供，而 TRON 协议层（握手、保活、消息分发、同步与广播）仍由 framework 的 `core/net` 负责。
+framework 是 java-tron 的核心模块，也是节点的入口，负责初始化其他模块并处理核心业务逻辑。该模块包含节点对外提供的服务以及区块广播和处理流程。[p2p](#p2p) 模块负责对等节点发现、TCP 连接、传输层握手和保活消息，framework 的 `core/net` 则负责应用层握手、消息分发、同步和广播。
 
 [framework](https://github.com/tronprotocol/java-tron/tree/develop/framework)模块的代码路径为`https://github.com/tronprotocol/java-tron/tree/develop/framework`，其目录结构如下：
 
@@ -246,6 +274,7 @@ framework是 java-tron 的核心模块，也是节点的入口，framework 模�
     |   |-- zksnark
     |-- core
     |   |-- Wallet.java
+    |   |-- admission
     |   |-- capsule
     |   |-- config
     |   |-- consensus
@@ -253,6 +282,9 @@ framework是 java-tron 的核心模块，也是节点的入口，framework 模�
     |   |-- metrics
     |   |-- net
     |   |-- services
+    |   |   |-- admin
+    |   |   |-- http
+    |   |   |-- jsonrpc
     |   |-- trie
     |   |-- zen
     |-- program
@@ -260,13 +292,14 @@ framework是 java-tron 的核心模块，也是节点的入口，framework 模�
 ```
 
 * `program/FullNode.java`  - 它是程序的入口点，初始化对外的HTTP、gRPC和json-rpc接口服务
-* `core/services` - 定义了对外提供的服务，其子目录`http/`包含了所有的http接口处理类，`jsonrpc/` 包含了所有的json-rpc接口处理类
+* `core/services` - 实现节点的 HTTP、gRPC 和 JSON-RPC 服务
+    * `http/servlets/` - 包含 HTTP 请求处理类，详见[开发示例](demo.md)
+    * `jsonrpc/` - 实现公共 JSON-RPC 接口
+    * `admin/` - 通过 IPC 和 HTTP 提供节点管理 JSON-RPC 接口
 * `core/net` - 消息处理及网络业务逻辑，其子目录`service/` 为交易及区块广播、区块抓取及同步逻辑
 * `core/db/Manager.java` - 交易及区块校验并处理逻辑
 
-> **说明**：早期版本中，节点发现与节点连接管理的底层实现位于 framework 模块的 `common/overlay` 目录（`discover`、`server` 等子目录）。该 P2P 网络底层现已抽离为独立的外部依赖 [`io.github.tronprotocol:libp2p`](https://github.com/tronprotocol/libp2p)，framework 中不再保留 `common/overlay` 与 `common/net` 目录。底层的节点发现与连接传输现由 libp2p 库提供，framework 通过 `core/net`（如 `TronNetService`）与之对接；其上的 TRON 协议层——握手、保活、消息分发、同步、广播以及 peer 业务状态管理——仍保留在 `core/net` 中。
-
-> 其上的网络层位于 `core/net`。P2P 网络子系统的详细解析——区块同步、区块和交易广播——见 [P2P 网络深入解析](network.md)。
+> `core/net/TronNetService.java` 启动本地 P2P 服务并注册节点的消息处理器。详见 [P2P 网络深入解析](network.md)。
 
 ### 总结
 本文主要介绍了java-tron的代码结构，以及各个功能模块的作用、位置及目录结构，通过本文您会对java-tron的整体结构及关键接口有了大致的了解，方便后续的代码分析和开发。

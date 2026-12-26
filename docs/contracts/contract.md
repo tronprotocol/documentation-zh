@@ -241,6 +241,8 @@ TRON Solidity 编译器支持货币单位 `trx` 和 `sun`，其中 `1 trx = 1,00
 
 TVM 会在执行每条指令前检查该截止时间，包括内部调用的合约所执行的指令。启用 `ALLOW_ENERGY_ADJUSTMENT` 时，TVM 还会在最外层执行结束后再检查一次。
 
+启用 `ALLOW_TVM_RESOURCE_OPTIMIZATION` 时，TVM 还会在执行完内部调用的合约代码或 `CREATE`、`CREATE2` 的初始化代码后检查是否超时。
+
 预编译合约调用共用同一个执行截止时间。部分预编译合约（如 BN128 pairing）会在内部计算期间进行额外的截止时间检查。
 
-超过截止时间会抛出超时异常。对于交易，这会产生 `OUT_OF_TIME` 结果，消耗分配给本次执行的剩余 Energy，并将内部交易标记为已拒绝。有关超时对资源消耗的影响，请参阅[能量消耗](../mechanism-algorithm/resource.md#_12)。
+超过截止时间会抛出超时异常。交易执行超时会耗尽分配给本次执行的剩余 Energy，并将内部交易标记为已拒绝。交易结果通常为 `OUT_OF_TIME`。如果最外层合约已执行 `REVERT`，随后在最后一次检查时发现超时，交易结果取决于 `ALLOW_TVM_RESOURCE_OPTIMIZATION` 是否启用。未启用时结果为 `REVERT`，启用后为 `OUT_OF_TIME`。有关超时对资源消耗的影响，请参阅[能量消耗](../mechanism-algorithm/resource.md#_12)。

@@ -30,7 +30,7 @@ git merge upstream/develop --no-ff
 
 ### 1.3 创建分支
 
-从 `develop` 分支创建新分支。分支命名请遵循[分支命名规范](java-tron.md/#_8)；本示例使用 `feature/add_node_version_api`：
+从 `develop` 分支创建新分支。分支命名请遵循[分支命名规范](java-tron.md#branch-naming-conventions)；本示例使用 `feature/add_node_version_api`：
 
 ```shell
 git checkout -b feature/add_node_version_api develop
@@ -38,22 +38,26 @@ git checkout -b feature/add_node_version_api develop
 
 ## 2. 添加 HTTP 接口
 
-FullNode HTTP API 在 `framework` 模块中实现。HTTP 处理器是由 Spring 管理并继承 `RateLimiterServlet` 的组件，`FullNodeHttpApiService` 负责将它们注册到 Jetty。
+FullNode HTTP API 在 `framework` 模块中实现。实现钱包接口的 Servlet 由 Spring 管理，继承 `RateLimiterServlet`，并通过 `@HttpApi` 声明路由。
 
 ### 2.1 创建 `GetNodeVersionServlet.java`
 
-创建 `framework/src/main/java/org/tron/core/services/http/GetNodeVersionServlet.java`：
+创建 `framework/src/main/java/org/tron/core/services/http/servlets/GetNodeVersionServlet.java`：
 
 ```java
-package org.tron.core.services.http;
+package org.tron.core.services.http.servlets;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import org.springframework.stereotype.Component;
+import org.tron.core.services.http.HttpApi;
+import org.tron.core.services.http.HttpApi.Access;
+import org.tron.core.services.http.HttpApi.Surface;
 import org.tron.json.JSONObject;
 import org.tron.program.Version;
 
 @Component
+@HttpApi(value = "getnodeversion", access = Access.READ, surfaces = {Surface.FULL})
 public class GetNodeVersionServlet extends RateLimiterServlet {
 
   @Override
@@ -63,7 +67,7 @@ public class GetNodeVersionServlet extends RateLimiterServlet {
       result.put("version", Version.getVersion());
       response.getWriter().println(result.toJSONString());
     } catch (Exception e) {
-      Util.processError(e, response);
+      Util.processServerError(e, response);
     }
   }
 
@@ -74,33 +78,15 @@ public class GetNodeVersionServlet extends RateLimiterServlet {
 }
 ```
 
-继承 `RateLimiterServlet` 后，该接口会接入 java-tron 的 HTTP 限流、指标统计、JSON 内容类型设置以及按请求生效的 JSON 输出格式设置。`@Component` 使 Spring 能够注入该 Servlet。处理器通过 `Util.processError` 序列化错误，与当前 HTTP API 的实现方式保持一致。
+继承 `RateLimiterServlet` 后，该接口会接入 java-tron 的 HTTP 限流、指标统计、JSON 内容类型设置以及按请求生效的 JSON 输出格式设置。`@Component` 使 Spring 能够注入该 Servlet。发生服务端错误时，处理器调用 `Util.processServerError` 返回错误信息。
 
 为与类似的只读钱包接口保持一致，本示例同时接受 GET 和 POST 请求。新增接口时应只开放实际需要的请求方法。
 
 ### 2.2 注册 Servlet
 
-打开 `framework/src/main/java/org/tron/core/services/http/FullNodeHttpApiService.java`，声明 `GetNodeVersionServlet` 成员变量，并使用 `@Autowired` 注入其实例：
+启动时，`HttpApiRegistry` 会扫描 `org.tron.core.services.http.servlets` 包，并校验每个 `@HttpApi` 注解。`value` 指定路径后缀，不能包含斜杠，且在同一 HTTP 服务内必须唯一。
 
-```java
-@Autowired
-private GetNodeVersionServlet getNodeVersionServlet;
-```
-
-然后在现有的 `addServlet(ServletContextHandler context)` 方法中注册该接口：
-
-```java
-@Override
-protected void addServlet(ServletContextHandler context) {
-  // 现有的 Servlet 注册...
-  context.addServlet(
-      new ServletHolder(getNodeVersionServlet), "/wallet/getnodeversion");
-}
-```
-
-不要为单个接口创建第二个 `ServletContextHandler`，也不要重写 `start()`。`FullNodeHttpApiService` 从 `HttpService` 继承服务器生命周期管理，`addServlet(...)` 才是注册路由的扩展点。
-
-如果该接口还需要由 SolidityNode 或 PBFT 服务提供，请在相应服务中明确注册合适的处理器。注册到 FullNode 并不会自动在其他服务端口上公开该路由。
+`Access.READ` 表示该接口只读。本例的 `surfaces` 只包含 `Surface.FULL`，因此 `FullNodeHttpApiService` 会自动将该 Servlet 注册到 `/wallet/getnodeversion`。如需通过其他服务提供此接口，请在 `surfaces` 中显式添加相应的值，如 `Surface.SOLIDITY`、`Surface.PBFT` 或 `Surface.SOLIDITY_NODE`。
 
 ### 2.3 调用接口
 
@@ -122,10 +108,10 @@ curl --request GET 'http://127.0.0.1:8090/wallet/getnodeversion'
 
 `java-tron` 当前使用 JUnit 4 编写此类 Servlet 测试。请将测试放在 `framework/src/test/java` 下与被测类相同的包中。
 
-创建 `framework/src/test/java/org/tron/core/services/http/GetNodeVersionServletTest.java`：
+创建 `framework/src/test/java/org/tron/core/services/http/servlets/GetNodeVersionServletTest.java`：
 
 ```java
-package org.tron.core.services.http;
+package org.tron.core.services.http.servlets;
 
 import static org.junit.Assert.assertEquals;
 
@@ -173,11 +159,18 @@ public class GetNodeVersionServletTest {
 
 与其他针对单个 Servlet 的测试一样，该测试直接调用 `doGet` 和 `doPost`。测试继承的限流器或完整的 Jetty 路由需要依赖由 Spring 管理的组件，因此应使用相应的集成测试基础设施，而不是直接实例化 Servlet。
 
-在仓库根目录运行该测试：
+`HttpApiRegistryTest` 会将各 HTTP 服务的路由与基准路由列表进行比对。请在 `framework/src/test/java/org/tron/core/services/http/HttpApiRegistryTest.java` 现有的静态代码块中记录新增路由。
+
+```java
+INTENTIONAL_ADDED.put(Surface.FULL, Collections.singleton("getnodeversion"));
+```
+
+在仓库根目录运行这两项测试：
 
 ```bash
 ./gradlew :framework:test \
-  --tests org.tron.core.services.http.GetNodeVersionServletTest \
+  --tests org.tron.core.services.http.servlets.GetNodeVersionServletTest \
+  --tests org.tron.core.services.http.HttpApiRegistryTest \
   --no-daemon
 ```
 
@@ -209,13 +202,13 @@ GitHub Actions 还会执行一些难以在单台开发机器上完整复现的�
 
 ## 5. 提交代码并创建 Pull Request
 
-将源代码和测试一起提交。提交信息请遵循 [Commit 描述规范](java-tron.md/#commit)：
+将源代码和测试一起提交。提交信息请遵循 [Commit 描述规范](java-tron.md#commit)：
 
 ```bash
 git add \
-  framework/src/main/java/org/tron/core/services/http/GetNodeVersionServlet.java \
-  framework/src/main/java/org/tron/core/services/http/FullNodeHttpApiService.java \
-  framework/src/test/java/org/tron/core/services/http/GetNodeVersionServletTest.java
+  framework/src/main/java/org/tron/core/services/http/servlets/GetNodeVersionServlet.java \
+  framework/src/test/java/org/tron/core/services/http/servlets/GetNodeVersionServletTest.java \
+  framework/src/test/java/org/tron/core/services/http/HttpApiRegistryTest.java
 git commit -m 'feat: add node version HTTP API'
 ```
 

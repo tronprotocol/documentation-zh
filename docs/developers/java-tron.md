@@ -12,7 +12,7 @@
 - 请求新功能  
 - 协作维护文档  
 
-如果您计划参与 **java-tron** 的开发，请遵循以下流程。
+如果您计划参与 **java-tron** 的开发，请遵循以下流程。有关开发和测试规范，请参阅 [AGENTS.md](https://github.com/tronprotocol/java-tron/blob/master/AGENTS.md)。
 
 
 
@@ -36,7 +36,7 @@
 - **小修复**  
   可以直接发起 PR，但务必包含完整的描述。  
 - **复杂改动**  
-  请先在 [TIP 仓库](https://github.com/tronprotocol/tips) 提交 Issue，详细说明动机与实现方案。  
+  对于复杂的架构或逻辑改动，请先在 [TIP 仓库](https://github.com/tronprotocol/tips) 提交 TRON 改进提案（TIP），详细说明动机与实现方案。
   参考 [TIP 规范](tip-workflow.md)。
 - **提前提交 PR**  
   我们鼓励开发者尽早提交 PR，即使功能尚未完成。这样其他开发者能及时获知相关 TIP 的开发已经启动。  
@@ -161,6 +161,8 @@ java-tron 使用 GitHub Actions 执行 PR 校验、代码和配置检查、多�
 >
 >- 遵循 [Google Java Style Guide](https://google.github.io/styleguide/javaguide.html)
 >- PR 的目标分支应根据改动类型选择：常规 PR 应以 `develop` 为目标分支；`release_*` 分支中的缺陷修复 PR 应以相应的 `release_*` 分支为目标分支；发布后的紧急修复 PR 应以相应的 `hotfix/*` 分支为目标分支。
+
+<a id="branch-naming-conventions"></a>
 
 ## 分支命名规范
 

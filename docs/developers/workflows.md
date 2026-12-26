@@ -8,6 +8,7 @@
 | --- | --- | --- | --- |
 | PR Check（`pr-check.yml`） | `develop`、`release_**` | 运行 | 推送到 `master` 或 `release_**` |
 | PR Build（`pr-build.yml`） | `master`、`develop`、`release_**` | 跳过 | 手动触发 |
+| Docker Check（`docker-check.yml`） | `master`、`develop`、`release_**` | 跳过 | 推送到 `master` 或 `release_**`；手动触发 |
 | 单节点冒烟集成测试（`integration-test-single-node.yml`） | `develop`、`release_**` | 跳过 | 推送到 `master` 或 `release_**`；手动触发 |
 | CodeQL（`codeql.yml`） | `develop` | 跳过 | 推送到 `develop`、`master` 或 `release_**`；每周定时运行 |
 | Math 使用检查（`math-check.yml`） | `develop`、`release_**` | 运行 | 推送到 `master` 或 `release_**`；手动触发 |
@@ -15,6 +16,8 @@
 | 关闭 PR 时取消工作流（`pr-cancel.yml`） | 任意分支 | 未合并的 PR 关闭时运行 | 无 |
 
 如果 Pull Request 仅修改文档或部分仓库元数据文件，PR Build、单节点冒烟集成测试工作流和 CodeQL 会被跳过。如果同一 Pull Request 还包含其他文件，符合目标分支条件的工作流会正常运行。PR Check、Math 使用检查、审查者分配和关闭时取消工作流没有此路径排除规则。
+
+对于 Pull Request 和推送，只有当 `docker/docker.sh`、`docker/Dockerfile`、`docker/arm64/Dockerfile` 或 `.github/workflows/docker-check.yml` 发生变更时，才会触发 Docker Check。该工作流会对部署脚本和两个 Dockerfile 进行静态检查。
 
 ## PR 校验和代码检查
 
@@ -39,6 +42,8 @@
 | Ubuntu 24.04 | ARM64 | 17 | 常规 `framework` 测试使用 RocksDB |
 | Rocky Linux 8 容器 | x86-64 | 8 | 有针对性的 RocksDB 引擎测试 |
 | Debian 11 容器 | x86-64 | 8 | 有针对性的 RocksDB 测试和覆盖率报告 |
+
+如果构建任务失败，可在对应的工作流运行记录中查找该任务的 `tron-test-logs-*` 构建产物。GitHub 会将收集到的测试日志、CI 日志和 XML 格式的测试结果保留 7 天。
 
 覆盖率门禁要求：
 
@@ -65,7 +70,7 @@ PR 校验和审查者分配使用不同的 `scope` 列表。PR 校验的已知�
 | 仅 PR 校验包含 | 8 | `block`、`proposal`、`log`、`version`、`freezeV2`、`DynamicEnergy`、`stable-coin`、`reward` |
 | 仅审查者映射包含 | 2 | `backup`、`ci` |
 
-未知 PR `scope` 只会产生校验警告。审查者分配使用独立的 `scope` 映射表。
+未知 PR `scope` 只会产生校验警告。如果 PR 标题未显式指定 `scope`，工作流会为 `ci` 类型的 PR 分配 `ci` 审查者，为其他类型的 PR 分配默认审查者。
 
 ## PR 关闭时取消工作流
 
