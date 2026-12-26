@@ -1,4 +1,4 @@
-# 验证 java-tron 发布包签名 { #java-tron }
+# 验证 java-tron 发布包签名
 
 在首次运行或升级 java-tron 之前，请验证所下载文件的数字签名，以确认文件由 java-tron 官方发布，且在签名后未被修改。
 { #overview }
