@@ -373,6 +373,8 @@
       
         
       
+        
+      
     
     
       
@@ -491,7 +493,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item ">
-  <a href="#java-tron_2" class="md-nav__link" >
+  <a href="#prerequisites-for-compiling-java-tron" class="md-nav__link" >
     <span class="md-ellipsis">
       编译 java-tron 前的先决条件
     </span>
@@ -500,7 +502,7 @@
 </li>
         
           <li class="md-nav__item ">
-  <a href="#java-tron_3" class="md-nav__link" >
+  <a href="#java-tron_2" class="md-nav__link" >
     <span class="md-ellipsis">
       编译 java-tron 源代码
     </span>
@@ -527,6 +529,15 @@
   <a href="#network-types" class="md-nav__link" >
     <span class="md-ellipsis">
       TRON 网络类型
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item ">
+  <a href="#using-the-startup-scripts" class="md-nav__link" >
+    <span class="md-ellipsis">
+      使用启动脚本
     </span>
   </a>
   
@@ -751,6 +762,28 @@
   
   <span class="md-ellipsis">
     网络连接
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../admin_rpc/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Admin JSON-RPC
     
   </span>
   
@@ -3916,7 +3949,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item ">
-  <a href="#java-tron_2" class="md-nav__link" >
+  <a href="#prerequisites-for-compiling-java-tron" class="md-nav__link" >
     <span class="md-ellipsis">
       编译 java-tron 前的先决条件
     </span>
@@ -3925,7 +3958,7 @@
 </li>
         
           <li class="md-nav__item ">
-  <a href="#java-tron_3" class="md-nav__link" >
+  <a href="#java-tron_2" class="md-nav__link" >
     <span class="md-ellipsis">
       编译 java-tron 源代码
     </span>
@@ -3952,6 +3985,15 @@
   <a href="#network-types" class="md-nav__link" >
     <span class="md-ellipsis">
       TRON 网络类型
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item ">
+  <a href="#using-the-startup-scripts" class="md-nav__link" >
+    <span class="md-ellipsis">
+      使用启动脚本
     </span>
   </a>
   
@@ -4130,7 +4172,7 @@
 </ul>
 <h2 id="java-tron_1">获取 java-tron 客户端<a class="headerlink" href="#java-tron_1" title="Permanent link">&para;</a></h2>
 <p>您可以在 <a href="https://github.com/tronprotocol/java-tron/releases">这里</a> 直接下载官方提供的客户端，也可以自行通过编译源码来打包客户端。</p>
-<h3 id="java-tron_2">编译 java-tron 前的先决条件<a class="headerlink" href="#java-tron_2" title="Permanent link">&para;</a></h3>
+<h3 id="prerequisites-for-compiling-java-tron">编译 java-tron 前的先决条件<a class="headerlink" href="#prerequisites-for-compiling-java-tron" title="Permanent link">&para;</a></h3>
 <p>在编译 java-tron 之前，请确保您具备：</p>
 <ul>
 <li>操作系统：<code>Linux</code> 或 <code>macOS</code>（不支持 <code>Windows</code>）。</li>
@@ -4165,7 +4207,7 @@
 <p>输出应显示以 <code>17</code> 开头的版本。</p>
 </li>
 </ul>
-<h3 id="java-tron_3">编译 java-tron 源代码<a class="headerlink" href="#java-tron_3" title="Permanent link">&para;</a></h3>
+<h3 id="java-tron_2">编译 java-tron 源代码<a class="headerlink" href="#java-tron_2" title="Permanent link">&para;</a></h3>
 <ol>
 <li>
 <p>克隆仓库并切换到 <code>master</code> 分支：</p>
@@ -4215,6 +4257,19 @@ git<span class="w"> </span>checkout<span class="w"> </span>-t<span class="w"> </
 </li>
 </ul>
 <p>启动全节点时，通过指定对应的配置文件即可选择网络：主网配置：<a href="https://github.com/tronprotocol/java-tron/blob/master/framework/src/main/resources/config.conf">config.conf</a>；Nile 测试网配置：<a href="https://github.com/tron-nile-testnet/nile-testnet/blob/master/framework/src/main/resources/config-nile.conf">config-nile.conf</a></p>
+<h3 id="using-the-startup-scripts">使用启动脚本<a class="headerlink" href="#using-the-startup-scripts" title="Permanent link">&para;</a></h3>
+<h4 id="starting-and-stopping-a-node-with-startsh">使用 <code>start.sh</code> 启动和停止节点<a class="headerlink" href="#starting-and-stopping-a-node-with-startsh" title="Permanent link">&para;</a></h4>
+<p>请先确认 <a href="#prerequisites-for-compiling-java-tron">JDK 版本要求</a>，将 <a href="https://github.com/tronprotocol/java-tron/blob/master/start.sh"><code>start.sh</code></a>、<code>FullNode.jar</code> 和 <code>config.conf</code> 放在同一目录下，然后在该目录中运行以下命令启动节点。如果脚本在节点目录中识别到匹配的进程，就会重启该节点。如果您之前手动启动了节点，请先将其停止，以免启动第二个实例。</p>
+<div class="highlight"><pre><span></span><code>bash<span class="w"> </span>start.sh<span class="w"> </span>--run
+</code></pre></div>
+<p>如需停止节点，请在同一目录中运行 <code>bash start.sh --stop</code>。</p>
+<p>如需下载并启动主网节点，请运行 <code>bash start.sh --release --run</code>。脚本会将主网配置文件和适用于当前 CPU 架构的 JAR 文件下载到 <code>FullNode/</code> 目录，并在启动节点前验证 JAR 文件的 GPG 签名。有关运行环境要求和可用选项，请参阅<a href="https://github.com/tronprotocol/java-tron/blob/master/shell.md">启动脚本使用指南</a>。</p>
+<h4 id="starting-a-mainnet-node-with-docker">使用 Docker 启动主网节点<a class="headerlink" href="#starting-a-mainnet-node-with-docker" title="Permanent link">&para;</a></h4>
+<p>请先确认已满足 <a href="https://github.com/tronprotocol/java-tron/blob/master/docker/docker.md#prerequisites">Docker 运行要求</a>，然后在 java-tron 仓库根目录下运行以下命令。</p>
+<div class="highlight"><pre><span></span><code>bash<span class="w"> </span>docker/docker.sh<span class="w"> </span>--pull
+bash<span class="w"> </span>docker/docker.sh<span class="w"> </span>--run
+</code></pre></div>
+<p>默认情况下，脚本将 HTTP 端口（<code>8090</code>）和 gRPC 端口（<code>50051</code>）绑定到宿主机的 <code>127.0.0.1</code>，并在宿主机的所有网络接口上通过 TCP 和 UDP 发布 P2P 端口 <code>18888</code>。有关配置选项，请参阅 <a href="https://github.com/tronprotocol/java-tron/blob/master/docker/docker.md">Docker 使用指南</a>。</p>
 <h3 id="tcmalloc">使用 <code>tcmalloc</code> 优化内存占用<a class="headerlink" href="#tcmalloc" title="Permanent link">&para;</a></h3>
 <p>在 Linux 上使用 <code>java -jar</code> 启动 java-tron 节点之前，请配置由 <a href="https://github.com/gperftools/gperftools">gperftools</a> 提供的 <code>tcmalloc</code> 内存分配器，以帮助控制节点运行期间的内存占用。</p>
 <div class="admonition note">
@@ -4366,10 +4421,10 @@ Shasta 相关资源（浏览器、水龙头、钱包、开发者文档及网络�
 </code></pre></div>
 <p><code>-XX:+UseConcMarkSweepGC</code> 是 JDK 8 参数，在 JDK 17 中不可用。</p>
 <h4 id="configuring-conditional-shutdown">配置条件停机<a class="headerlink" href="#configuring-conditional-shutdown" title="Permanent link">&para;</a></h4>
-<p>固化节点支持与全节点相同的 <code>node.shutdown</code> 条件。可以将节点配置为：持久化时间或高度与目标值匹配的区块后关闭，或者从启动高度开始同步指定数量的区块后关闭。</p>
+<p>固化节点支持与全节点相同的 <code>node.shutdown</code> 条件。节点持久化目标区块后，会在收到下一个区块时停机。全节点（FullNode）在即将停机时可能对交易广播请求返回 <code>SERVER_BUSY</code>。</p>
 <p>请在 <code>BlockTime</code>、<code>BlockHeight</code> 和 <code>BlockCount</code> 中仅配置一项。例如：</p>
 <div class="highlight"><pre><span></span><code><span class="na">node.shutdown</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">{</span>
-<span class="w">  </span><span class="c1"># 与已持久化区块头时间匹配的 Quartz cron 表达式</span>
+<span class="w">  </span><span class="c1"># 启动时头块时间戳之后的第一个 08:59:54 UTC</span>
 <span class="w">  </span><span class="na">BlockTime</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;54 59 08 * * ?&quot;</span>
 
 <span class="w">  </span><span class="c1"># 或者仅配置以下参数之一：</span>
@@ -4387,7 +4442,7 @@ Shasta 相关资源（浏览器、水龙头、钱包、开发者文档及网络�
 <tbody>
 <tr>
 <td><code>BlockTime</code></td>
-<td>Quartz cron 表达式。节点持久化区块头时间满足该表达式的区块后关闭。</td>
+<td>使用 UTC 时间的 Quartz cron 表达式。节点启动时，以当前头块的时间戳为基准，计算此后第一个符合表达式的时刻，并将时间戳大于或等于该时刻的第一个区块作为目标区块。</td>
 </tr>
 <tr>
 <td><code>BlockHeight</code></td>
@@ -4408,9 +4463,10 @@ Shasta 相关资源（浏览器、水龙头、钱包、开发者文档及网络�
 <li>当节点账户尚未入选前 27 名 SR 时，使用 <code>--witness</code> 参数启动的节点仍会作为普通全节点运行。一旦该账户在维护阶段入选前 27 名 SR，节点就可以从接下来的 epoch 开始，在分配给它的出块时隙中出块。</li>
 </ul>
 </li>
-<li>将 SR 代表账户的<strong>私钥</strong>填写到 <code>config.conf</code> 的 <code>localwitness</code> 列表中。</li>
+<li>在生产环境中，请将 SR 授权的出块签名私钥保存在<a href="#keystore-password">加密的 keystore 文件</a>中，并在启动时输入密码。</li>
 </ul>
-<p>以下是 <code>localwitness</code> 配置示例：</p>
+<p>通过 <code>localwitness</code> 或 <code>-p</code>（<code>--private-key</code>）提供明文私钥的方式均已弃用。以出块模式（<code>-w</code> 或 <code>--witness</code>）启动节点时，如果使用其中任一方式，节点会在日志中记录警告。</p>
+<p>如果提供的私钥不是有效的 32 字节 secp256k1 私钥，节点将启动失败。以下示例展示了旧版 <code>localwitness</code> 的配置格式，其中的私钥仅显示首尾几位。</p>
 <div class="highlight"><pre><span></span><code><span class="err">localwi</span><span class="kc">tness</span><span class="w"> </span><span class="err">=</span><span class="w"> </span><span class="p">[</span>
 <span class="w">    </span><span class="mi">650950</span><span class="err">B</span><span class="mf">1...295</span><span class="err">BD</span><span class="mi">812</span>
 <span class="p">]</span>
@@ -4421,12 +4477,12 @@ Shasta 相关资源（浏览器、水龙头、钱包、开发者文档及网络�
 <ul>
 <li>限制文件权限，仅允许节点属主读取配置文件：<code>chmod 600 config.conf</code>（若使用 keystore 文件，请对其执行相同操作）。</li>
 <li>切勿将含有真实私钥的配置文件提交到 Git——即使之后删除，私钥仍会保留在提交历史中。请将含密钥的文件放在仓库目录之外，并加入 <code>.gitignore</code>。</li>
-<li>生产环境建议使用 keystore + 密码方式替代明文私钥（参见下文<a href="#keystore-password">使用 Keystore + 密码指定超级代表账户私钥</a>）。</li>
 </ul>
 </div>
-<p>对于运行在高性能服务器（例如，≥ 64GB 内存）上的 SR 节点，强烈建议使用以下优化的 Java 启动命令。这些配置旨在确保区块生产的最大稳定性和效率。请执行与您的环境相对应的命令：</p>
+<p>对于运行在高性能服务器（例如，≥ 64GB 内存）上的 SR 节点，强烈建议使用以下优化的 Java 启动命令。这些配置有助于提高出块的稳定性和效率。请选择适合您所在平台的命令。</p>
+<p>如果使用加密的 keystore 文件，请先启动 <code>tmux</code> 或 <code>screen</code> 会话，在会话中以前台方式运行命令，并按提示输入密码。</p>
 <h4 id="1jdk-8x86_64">选项 1：JDK 8（x86_64 架构）<a class="headerlink" href="#1jdk-8x86_64" title="Permanent link">&para;</a></h4>
-<div class="highlight"><pre><span></span><code>nohup<span class="w"> </span>java<span class="w"> </span>-Xms9G<span class="w"> </span>-Xmx24G<span class="w"> </span>-XX:ReservedCodeCacheSize<span class="o">=</span>256m<span class="w"> </span><span class="se">\</span>
+<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-Xms9G<span class="w"> </span>-Xmx24G<span class="w"> </span>-XX:ReservedCodeCacheSize<span class="o">=</span>256m<span class="w"> </span><span class="se">\</span>
 <span class="w">    </span>-XX:MetaspaceSize<span class="o">=</span>256m<span class="w"> </span>-XX:MaxMetaspaceSize<span class="o">=</span>512m<span class="w"> </span><span class="se">\</span>
 <span class="w">    </span>-XX:MaxDirectMemorySize<span class="o">=</span>1G<span class="w"> </span>-XX:+PrintGCDetails<span class="w"> </span><span class="se">\</span>
 <span class="w">    </span>-XX:+PrintGCDateStamps<span class="w">  </span>-Xloggc:gc.log<span class="w"> </span><span class="se">\</span>
@@ -4434,10 +4490,10 @@ Shasta 相关资源（浏览器、水龙头、钱包、开发者文档及网络�
 <span class="w">    </span>-XX:+CMSScavengeBeforeRemark<span class="w"> </span>-XX:+ParallelRefProcEnabled<span class="w"> </span><span class="se">\</span>
 <span class="w">    </span>-XX:+HeapDumpOnOutOfMemoryError<span class="w"> </span><span class="se">\</span>
 <span class="w">    </span>-XX:+UseCMSInitiatingOccupancyOnly<span class="w">  </span>-XX:CMSInitiatingOccupancyFraction<span class="o">=</span><span class="m">70</span><span class="w"> </span><span class="se">\</span>
-<span class="w">    </span>-jar<span class="w"> </span>build/libs/FullNode.jar<span class="w"> </span>--witness<span class="w"> </span>-c<span class="w"> </span>framework/src/main/resources/config.conf<span class="w"> </span><span class="p">&amp;</span>
+<span class="w">    </span>-jar<span class="w"> </span>build/libs/FullNode.jar<span class="w"> </span>--witness<span class="w"> </span>-c<span class="w"> </span>framework/src/main/resources/config.conf
 </code></pre></div>
 <h4 id="2jdk-17arm64">选项 2：JDK 17（arm64 架构）<a class="headerlink" href="#2jdk-17arm64" title="Permanent link">&para;</a></h4>
-<div class="highlight"><pre><span></span><code>nohup<span class="w"> </span>java<span class="w"> </span>-Xms9G<span class="w"> </span>-Xmx24G<span class="w"> </span>-XX:+UseZGC<span class="w"> </span><span class="se">\</span>
+<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-Xms9G<span class="w"> </span>-Xmx24G<span class="w"> </span>-XX:+UseZGC<span class="w"> </span><span class="se">\</span>
 <span class="w">    </span>-Xlog:gc,gc+heap:file<span class="o">=</span>gc.log:time,tags,level:filecount<span class="o">=</span><span class="m">10</span>,filesize<span class="o">=</span>100M<span class="w"> </span><span class="se">\</span>
 <span class="w">    </span>-XX:ReservedCodeCacheSize<span class="o">=</span>256m<span class="w"> </span><span class="se">\</span>
 <span class="w">    </span>-XX:+UseCodeCacheFlushing<span class="w"> </span><span class="se">\</span>
@@ -4445,7 +4501,7 @@ Shasta 相关资源（浏览器、水龙头、钱包、开发者文档及网络�
 <span class="w">    </span>-XX:MaxMetaspaceSize<span class="o">=</span>512m<span class="w"> </span><span class="se">\</span>
 <span class="w">    </span>-XX:MaxDirectMemorySize<span class="o">=</span>1g<span class="w"> </span><span class="se">\</span>
 <span class="w">    </span>-XX:+HeapDumpOnOutOfMemoryError<span class="w"> </span><span class="se">\</span>
-<span class="w">    </span>-jar<span class="w"> </span>build/libs/FullNode.jar<span class="w"> </span>--witness<span class="w"> </span>-c<span class="w"> </span>framework/src/main/resources/config.conf<span class="w"> </span><span class="p">&amp;</span>
+<span class="w">    </span>-jar<span class="w"> </span>build/libs/FullNode.jar<span class="w"> </span>--witness<span class="w"> </span>-c<span class="w"> </span>framework/src/main/resources/config.conf
 </code></pre></div>
 <h3 id="master-slave-mode-for-block-production-fullnodes">主从模式的出块全节点<a class="headerlink" href="#master-slave-mode-for-block-production-fullnodes" title="Permanent link">&para;</a></h3>
 <p>为了提高出块全节点的可靠性，可以部署多个相同账户的出块全节点，形成主从模式。当一个具有出块权限的账户部署大于等于两个节点时（推荐数量：2个，主节点及从节点各1个），需要完善各节点配置文件中的<code>node.backup</code>。<code>node.backup</code>的配置项说明如下：</p>
@@ -4540,7 +4596,7 @@ java<span class="w"> </span>-jar<span class="w"> </span>build/libs/Toolkit.jar<s
 </code></pre></div>
 <p>请将地址占位符替换为 SR 账户地址，并将 keystore 路径调整为存储获准用于区块签名的私钥的文件路径。如果省略 <code>localWitnessAccountAddress</code>，java-tron 会将签名私钥派生的地址用作见证人账户地址。当该地址与 SR 账户地址不同时，节点将无法为该 SR 出块。</p>
 <p>迁移已有 SR 时，不要仅使用 <code>keystore new</code>：该命令会生成随机密钥，除非先将其派生地址配置为 SR 的 witness permission，否则该密钥无法为该 SR 出块。对于新的 SR 身份，或在有计划地轮换 witness permission 时，可以使用 <a href="../toolkit/#generate-a-keystore"><code>keystore new</code></a> 或 <code>wallet-cli</code> 的 <code>registerwallet</code> 命令生成新密钥，但必须在启动出块前完成相应的链上注册或权限更新。</p>
-<p><code>java -jar build/libs/FullNode.jar --keystore-factory</code> 仍为兼容目的保留，但已弃用，并将在未来版本中移除。从 4.8.1 版本开始，不再单独提供 <code>KeystoreFactory.jar</code>。</p>
+<p>请使用上述 Toolkit 命令管理 keystore。FullNode 不再支持 <code>--keystore-factory</code>，也不再单独提供 <code>KeystoreFactory.jar</code>。</p>
 </li>
 </ul>
 </li>
@@ -4606,7 +4662,7 @@ java<span class="w"> </span>-jar<span class="w"> </span>build/libs/Toolkit.jar<s
     <span class="md-icon" title="最后更新">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年11月23日 09:40:36 UTC">2026年11月23日</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年12月17日 03:55:21 UTC">2026年12月17日</span>
   </span>
 
     

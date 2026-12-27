@@ -373,6 +373,8 @@
       
         
       
+        
+      
     
     
       
@@ -598,6 +600,28 @@
   
   <span class="md-ellipsis">
     网络连接
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../admin_rpc/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Admin JSON-RPC
     
   </span>
   
@@ -3834,7 +3858,7 @@ cp<span class="w"> </span>FullNode.jar<span class="w"> </span>./FullNode
 <li>
 <p>准备配置文件</p>
 <ul>
-<li>下载当前的 <a href="https://github.com/tronprotocol/java-tron/blob/master/framework/src/main/resources/config.conf"><code>framework/src/main/resources/config.conf</code></a>。</li>
+<li>下载当前的 <a href="https://github.com/tronprotocol/java-tron/blob/master/framework/src/main/resources/config.conf"><code>framework/src/main/resources/config.conf</code></a>，并将其保存为 <code>private_net_config.conf</code>。</li>
 <li>将 <code>node.p2p.version</code> 修改为未被公共网络使用的正整数。当前公共网络 ID 为：主网 <code>11111</code>、Nile <code>201910292</code>、Shasta <code>1</code>。</li>
 <li>将其分别复制到两个节点目录中，并重命名以作区分。</li>
 </ul>
@@ -3859,10 +3883,10 @@ cp<span class="w"> </span>private_net_config.conf<span class="w"> </span>./FullN
 </thead>
 <tbody>
 <tr>
-<td style="text-align: left;"><code>localwitness</code></td>
-<td style="text-align: left;">账户私钥</td>
-<td style="text-align: left;">不需填值</td>
-<td style="text-align: left;">用于签名区块的私钥，仅产块节点需要。</td>
+<td style="text-align: left;"><code>localwitnesskeystore</code></td>
+<td style="text-align: left;">测试用 SR 的加密 keystore 文件路径，例如 <code>["Wallet/sr.json"]</code></td>
+<td style="text-align: left;">留空</td>
+<td style="text-align: left;">请使用专用测试密钥，参照 <a href="../installing_javatron/#keystore-password">keystore 配置说明</a>进行配置，并将 <code>localwitness</code> 留空。</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>genesis.block.witnesses</code></td>
@@ -3948,7 +3972,7 @@ cp<span class="w"> </span>private_net_config.conf<span class="w"> </span>./FullN
 <p>启动节点
     超级代表（产块节点）和普通全节点的启动命令略有不同。</p>
 <ul>
-<li>启动超级代表 (SR) 节点：</li>
+<li>启动超级代表 (SR) 节点。keystore 文件路径相对于 <code>SR</code> 目录。启动时请按提示输入密码。</li>
 </ul>
 <div class="highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>SR
 java<span class="w"> </span>-Xmx6g<span class="w"> </span>-XX:+HeapDumpOnOutOfMemoryError<span class="w"> </span>-jar<span class="w"> </span>FullNode.jar<span class="w">  </span>--witness<span class="w">  </span>-c<span class="w"> </span>supernode.conf
@@ -4088,7 +4112,7 @@ java<span class="w"> </span>-Xmx6g<span class="w"> </span>-XX:+HeapDumpOnOutOfMe
     <span class="md-icon" title="最后更新">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年10月28日 09:18:06 UTC">2026年10月28日</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年12月17日 03:55:21 UTC">2026年12月17日</span>
   </span>
 
     

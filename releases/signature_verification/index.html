@@ -371,6 +371,8 @@
       
         
       
+        
+      
     
     
       
@@ -537,6 +539,28 @@
   
   <span class="md-ellipsis">
     网络连接
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using_javatron/admin_rpc/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Admin JSON-RPC
     
   </span>
   
@@ -3590,35 +3614,62 @@
         <li class="md-nav__item has-children">
   <a href="#gpg" class="md-nav__link" onclick="toggleChildren(event)" aria-expanded="false">
     <span class="md-ellipsis">
-      GPG 签名验证流程
+      使用 GPG 验签
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="GPG 签名验证流程" hidden>
+    <nav class="md-nav" aria-label="使用 GPG 验签" hidden>
       <ul class="md-nav__list">
         
           <li class="md-nav__item ">
-  <a href="#1-gpg" class="md-nav__link" >
+  <a href="#keys-by-version" class="md-nav__link" >
     <span class="md-ellipsis">
-      1. 安装 GPG
+      1. 根据版本和签名文件选择公钥
     </span>
   </a>
   
 </li>
         
           <li class="md-nav__item ">
-  <a href="#2" class="md-nav__link" >
+  <a href="#import-key" class="md-nav__link" >
     <span class="md-ellipsis">
-      2. 导入公钥
+      2. 安装 GPG 并导入公钥
     </span>
   </a>
   
 </li>
         
           <li class="md-nav__item ">
-  <a href="#3" class="md-nav__link" >
+  <a href="#confirm-the-new-key" class="md-nav__link" >
     <span class="md-ellipsis">
-      3. 验签
+      3. 首次使用新公钥时，验证迁移声明
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item ">
+  <a href="#verify-file" class="md-nav__link" >
+    <span class="md-ellipsis">
+      4. 验证发布文件的签名
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item ">
+  <a href="#check-result" class="md-nav__link" >
+    <span class="md-ellipsis">
+      5. 核对验签结果
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item ">
+  <a href="#gpg-messages" class="md-nav__link" >
+    <span class="md-ellipsis">
+      常见提示及处理方式
     </span>
   </a>
   
@@ -3632,35 +3683,26 @@
         <li class="md-nav__item has-children">
   <a href="#tron" class="md-nav__link" onclick="toggleChildren(event)" aria-expanded="false">
     <span class="md-ellipsis">
-      TRON 地址签名验证流程
+      使用 TRON 账户验签
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="TRON 地址签名验证流程" hidden>
+    <nav class="md-nav" aria-label="使用 TRON 账户验签" hidden>
       <ul class="md-nav__list">
         
           <li class="md-nav__item ">
-  <a href="#1-tronweb" class="md-nav__link" >
+  <a href="#check-sha256" class="md-nav__link" >
     <span class="md-ellipsis">
-      1. 安装 TronWeb
+      1. 核对文件的 SHA-256 哈希值
     </span>
   </a>
   
 </li>
         
           <li class="md-nav__item ">
-  <a href="#2_1" class="md-nav__link" >
+  <a href="#check-tron-signature" class="md-nav__link" >
     <span class="md-ellipsis">
-      2. 验证发布包的完整性
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item ">
-  <a href="#3_1" class="md-nav__link" >
-    <span class="md-ellipsis">
-      3. 检查发布包签名
+      2. 验证哈希值的签名
     </span>
   </a>
   
@@ -3821,35 +3863,62 @@
         <li class="md-nav__item has-children">
   <a href="#gpg" class="md-nav__link" onclick="toggleChildren(event)" aria-expanded="false">
     <span class="md-ellipsis">
-      GPG 签名验证流程
+      使用 GPG 验签
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="GPG 签名验证流程" hidden>
+    <nav class="md-nav" aria-label="使用 GPG 验签" hidden>
       <ul class="md-nav__list">
         
           <li class="md-nav__item ">
-  <a href="#1-gpg" class="md-nav__link" >
+  <a href="#keys-by-version" class="md-nav__link" >
     <span class="md-ellipsis">
-      1. 安装 GPG
+      1. 根据版本和签名文件选择公钥
     </span>
   </a>
   
 </li>
         
           <li class="md-nav__item ">
-  <a href="#2" class="md-nav__link" >
+  <a href="#import-key" class="md-nav__link" >
     <span class="md-ellipsis">
-      2. 导入公钥
+      2. 安装 GPG 并导入公钥
     </span>
   </a>
   
 </li>
         
           <li class="md-nav__item ">
-  <a href="#3" class="md-nav__link" >
+  <a href="#confirm-the-new-key" class="md-nav__link" >
     <span class="md-ellipsis">
-      3. 验签
+      3. 首次使用新公钥时，验证迁移声明
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item ">
+  <a href="#verify-file" class="md-nav__link" >
+    <span class="md-ellipsis">
+      4. 验证发布文件的签名
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item ">
+  <a href="#check-result" class="md-nav__link" >
+    <span class="md-ellipsis">
+      5. 核对验签结果
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item ">
+  <a href="#gpg-messages" class="md-nav__link" >
+    <span class="md-ellipsis">
+      常见提示及处理方式
     </span>
   </a>
   
@@ -3863,35 +3932,26 @@
         <li class="md-nav__item has-children">
   <a href="#tron" class="md-nav__link" onclick="toggleChildren(event)" aria-expanded="false">
     <span class="md-ellipsis">
-      TRON 地址签名验证流程
+      使用 TRON 账户验签
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="TRON 地址签名验证流程" hidden>
+    <nav class="md-nav" aria-label="使用 TRON 账户验签" hidden>
       <ul class="md-nav__list">
         
           <li class="md-nav__item ">
-  <a href="#1-tronweb" class="md-nav__link" >
+  <a href="#check-sha256" class="md-nav__link" >
     <span class="md-ellipsis">
-      1. 安装 TronWeb
+      1. 核对文件的 SHA-256 哈希值
     </span>
   </a>
   
 </li>
         
           <li class="md-nav__item ">
-  <a href="#2_1" class="md-nav__link" >
+  <a href="#check-tron-signature" class="md-nav__link" >
     <span class="md-ellipsis">
-      2. 验证发布包的完整性
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item ">
-  <a href="#3_1" class="md-nav__link" >
-    <span class="md-ellipsis">
-      3. 检查发布包签名
+      2. 验证哈希值的签名
     </span>
   </a>
   
@@ -3943,103 +4003,240 @@
   
 
 
-<h1 id="java-tron">java-tron 发布包签名校验<a class="headerlink" href="#java-tron" title="Permanent link">&para;</a></h1>
-<p>本文档旨在指导开发者如何对 TRON 的 java-tron 可执行文件进行签名校验，以确保所获取文件的<strong>可靠性</strong>和<strong>完整性</strong>。签名校验过程需要提供三个关键信息：待验证的可执行文件、文件的数字签名以及用于签名的私钥所对应的公钥。校验原理是根据可执行文件的内容和其签名反向推导出签名的公钥，并与 <a href="https://github.com/tronprotocol/java-tron">java-tron</a> 公示的公钥进行比对。如果两者一致，则表明您获取的 java-tron 可执行文件是与 GitHub 上发布的一致且未被篡改的。</p>
-<p>TRON 针对 java-tron 发布包的签名方式有所调整：</p>
+<h1 id="java-tron">验证 java-tron 发布包签名<a class="headerlink" href="#java-tron" title="Permanent link">&para;</a></h1>
+<p id="overview">在首次运行或升级 java-tron 之前，请验证所下载文件的数字签名，以确认文件由 java-tron 官方发布，且在签名后未被修改。</p>
+<p>java-tron 的签名方式因版本而异。GreatVoyage-v4.7.0.1 及后续版本使用 <a href="#gpg">GPG 验签</a>，更早的版本使用 <a href="#tron">TRON 账户验签</a>。</p>
+<h2 id="gpg">使用 GPG 验签<a class="headerlink" href="#gpg" title="Permanent link">&para;</a></h2>
+<p>使用 GPG 验签时，需要准备 JAR 文件、对应的签名文件以及用于验签的公钥。GPG 使用公钥验证文件的数字签名，您还需核对公钥指纹，以确认签名者的身份。</p>
+<h3 id="keys-by-version">1. 根据版本和签名文件选择公钥<a class="headerlink" href="#keys-by-version" title="Permanent link">&para;</a></h3>
+<p>打开 <a href="https://github.com/tronprotocol/java-tron/releases">GitHub Releases</a>，找到目标版本，在 <strong>Assets</strong> 列表中查看 JAR 文件及其对应的签名文件。</p>
+<p>由于 java-tron 的签名密钥发生过变更，即使签名文件名相同，不同版本也可能需要使用不同的公钥验签。</p>
+<p>下文将更换前后的签名密钥分别称为「旧密钥」和「新密钥」，对应的公钥分别称为「旧公钥」和「新公钥」。</p>
+<p>下表以 <code>FullNode.jar</code> 为例，列出了各版本的签名文件及对应的公钥。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">java-tron 版本</th>
+<th style="text-align: left;">签名文件</th>
+<th style="text-align: left;">验签公钥</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">GreatVoyage-v4.7.0.1 至 GreatVoyage-v4.8.3（含）</td>
+<td style="text-align: left;"><code>FullNode.jar.sig</code></td>
+<td style="text-align: left;"><a href="#release-keys">旧公钥</a></td>
+</tr>
+<tr>
+<td style="text-align: left;">仅 GreatVoyage-v4.8.3</td>
+<td style="text-align: left;"><code>FullNode.jar.new.sig</code></td>
+<td style="text-align: left;"><a href="#release-keys">新公钥</a></td>
+</tr>
+<tr>
+<td style="text-align: left;">GreatVoyage-v4.8.3 之后</td>
+<td style="text-align: left;"><code>FullNode.jar.sig</code></td>
+<td style="text-align: left;"><a href="#release-keys">新公钥</a></td>
+</tr>
+</tbody>
+</table>
+<p><a href="https://github.com/tronprotocol/java-tron/releases/tag/GreatVoyage-v4.8.3">GreatVoyage-v4.8.3</a> 是更换签名密钥的过渡版本，为同一个 <code>FullNode.jar</code> 提供了两份签名：</p>
 <ul>
-<li><strong>2023 年 1 月 3 日及之后发布的新版本</strong>：采用 <strong>GPG 方式</strong>进行签名和验签。</li>
-<li><strong>2023 年 1 月 3 日之前发布的版本</strong>：采用<strong>指定 TRON 账户的公私钥方式</strong>进行签名和验签。</li>
+<li><code>FullNode.jar.sig</code>：使用旧密钥生成。</li>
+<li><code>FullNode.jar.new.sig</code>：使用新密钥生成。</li>
 </ul>
-<p>本文将详细介绍这两种签名验证流程。</p>
-<h2 id="gpg">GPG 签名验证流程<a class="headerlink" href="#gpg" title="Permanent link">&para;</a></h2>
-<p>对于 2023 年 1 月 3 日之后发布的 java-tron 版本，您需要使用 GPG 进行签名验证。java-tron 可执行文件及其对应的签名文件会一并发布在 <a href="https://github.com/tronprotocol/java-tron/releases">GitHub Releases</a> 页面。请按照以下步骤进行 GPG 签名验证。</p>
-<h3 id="1-gpg">1. 安装 GPG<a class="headerlink" href="#1-gpg" title="Permanent link">&para;</a></h3>
-<p>如果您已经安装了 GPG，可以跳过此步骤。否则，请根据您的操作系统执行以下命令进行安装：</p>
+<p><strong>选择其中一份签名文件，并使用对应的公钥验签即可，无需同时验证两份签名。</strong></p>
+<p>从 <strong>Assets</strong> 列表中下载 JAR 文件和选定的签名文件，并将两者保存在同一目录下。</p>
+<p>下文以 GreatVoyage-v4.8.3 的 <code>FullNode.jar</code> 和 <code>FullNode.jar.new.sig</code> 为例，演示如何使用新公钥验签。</p>
+<h3 id="import-key">2. 安装 GPG 并导入公钥<a class="headerlink" href="#import-key" title="Permanent link">&para;</a></h3>
+<h4 id="gpg_1">安装 GPG<a class="headerlink" href="#gpg_1" title="Permanent link">&para;</a></h4>
+<p>建议使用仍受官方维护的 GnuPG 版本。如果尚未安装 GPG，请根据操作系统选择安装命令：</p>
 <ul>
-<li>
-<p><strong>macOS</strong>:</p>
-<div class="highlight"><pre><span></span><code>brew<span class="w"> </span>install<span class="w"> </span>gpg
-</code></pre></div>
-</li>
-<li>
-<p><strong>Debian、Ubuntu 或其他 Linux 发行版</strong>:</p>
-<div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>gpg
-</code></pre></div>
-</li>
+<li><strong>macOS（Homebrew）</strong>：<code>brew install gnupg</code></li>
+<li><strong>Debian 或 Ubuntu</strong>：<code>sudo apt install gnupg</code></li>
 </ul>
-<h3 id="2">2. 导入公钥<a class="headerlink" href="#2" title="Permanent link">&para;</a></h3>
-<p>如果您之前已经导入过公钥，请跳过此步骤，公钥只需导入一次。</p>
-<p>首先，从 <a href="https://github.com/tronprotocol/java-tron?tab=readme-ov-file#integrity-check">java-tron GitHub 仓库</a> 获取 java-tron 发布包 GPG 签名的<strong>公钥 Hash</strong> 和 <strong>UID</strong>。例如：</p>
-<div class="highlight"><pre><span></span><code>pub: 1254 F859 D2B1 BD9F 66E7 107D F859 BCB4 4A28 290B
-uid: build@tron.network
+<h4 id="_1">导入所需的公钥<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h4>
+<p>根据<a href="#keys-by-version">第 1 步的对照表</a>，导入与签名文件对应的公钥。已导入的公钥无需重复导入。如果本地公钥长期未更新，建议在验签前刷新公钥信息，以获取密钥吊销、有效期变更等信息。</p>
+<p><strong>首次使用新公钥时，请确保本地已导入新旧两把公钥。</strong> 旧公钥用于<a href="#confirm-the-new-key">验证密钥迁移声明</a>，新公钥用于验证 JAR 文件的签名。</p>
+<p><strong>导入新公钥</strong></p>
+<div class="highlight"><pre><span></span><code>gpg<span class="w"> </span>--keyserver<span class="w"> </span>hkps://keyserver.ubuntu.com<span class="w"> </span>--recv-keys<span class="w"> </span>EF0DEC5E337108873D7F6CD8F250625566821CF5
 </code></pre></div>
-<p>然后，根据公钥 Hash 将公钥从 GPG 公钥服务器导入到本地：</p>
-<div class="highlight"><pre><span></span><code>gpg<span class="w"> </span>--recv-keys<span class="w"> </span><span class="s2">&quot;1254 F859 D2B1 BD9F 66E7 107D F859 BCB4 4A28 290B&quot;</span>
+<p><strong>导入旧公钥</strong></p>
+<div class="highlight"><pre><span></span><code>gpg<span class="w"> </span>--keyserver<span class="w"> </span>hkps://keyserver.ubuntu.com<span class="w"> </span>--recv-keys<span class="w"> </span>07B23298AEA4E006BD9A42DE785FB96D2C7C3CA5
 </code></pre></div>
-<p>如果公钥导入成功，您将看到类似如下的输出：</p>
-<div class="highlight"><pre><span></span><code>gpg:<span class="w"> </span>密钥<span class="w"> </span>785FB96D2C7C3CA5：公钥<span class="w"> </span>“build_tron<span class="w"> </span>&lt;build@tron.network&gt;”<span class="w"> </span>已导入
-gpg:<span class="w"> </span>处理的总数：1
-gpg:<span class="w"> </span>已导入：1
-</code></pre></div>
-<h3 id="3">3. 验签<a class="headerlink" href="#3" title="Permanent link">&para;</a></h3>
-<p>假设您要验证的可执行文件为 <code>FullNode.jar</code>，其对应的签名文件为 <code>FullNode.jar.sig</code>。执行以下命令进行验签：</p>
-<div class="highlight"><pre><span></span><code>gpg<span class="w"> </span>--verify<span class="w"> </span>FullNode.jar.sig<span class="w"> </span>FullNode.jar
-</code></pre></div>
-<p>如果签名验证通过，您将看到如下字样：</p>
-<div class="highlight"><pre><span></span><code>gpg:<span class="w"> </span>签名建立于<span class="w"> </span>五<span class="w">  </span><span class="m">1</span>/<span class="w"> </span><span class="m">6</span><span class="w"> </span><span class="m">12</span>:21:51<span class="w"> </span><span class="m">2023</span><span class="w"> </span>CST
-gpg:<span class="w">               </span>使用<span class="w"> </span>RSA<span class="w"> </span>密钥<span class="w"> </span>1254F859D2B1BD9F66E7107D<span class="w"> </span>F859BCB44A28290B
-gpg:<span class="w"> </span>完好的签名，来自于<span class="w"> </span>“build_tron<span class="w"> </span>&lt;build@tron.network&gt;”<span class="w"> </span><span class="o">[</span>未知<span class="o">]</span>
-gpg:<span class="w"> </span>警告：此密钥未被受信任签名认证！
-gpg:<span class="w">       </span>没有证据表明此签名属于其声称的所有者。<span class="w">    </span>
-主密钥指纹：<span class="w"> </span>07B2<span class="w"> </span><span class="m">3298</span><span class="w"> </span>AEA4<span class="w"> </span>E006<span class="w"> </span>BD9A<span class="w">  </span>42DE<span class="w"> </span>785F<span class="w"> </span>B96D<span class="w"> </span>2C7C<span class="w"> </span>3CA5
-子密钥指纹：<span class="w"> </span><span class="m">1254</span><span class="w"> </span>F859<span class="w"> </span>D2B1<span class="w"> </span>BD9F<span class="w"> </span>66E7<span class="w">  </span>107D<span class="w"> </span>F859<span class="w"> </span>BCB4<span class="w"> </span>4A28<span class="w"> </span>290B
-</code></pre></div>
-<p>如果验证失败，则会显示 <code>已损坏的签名，来自于 “build_tron &lt;build@tron.network&gt;”</code> 字样。</p>
-<h2 id="tron">TRON 地址签名验证流程<a class="headerlink" href="#tron" title="Permanent link">&para;</a></h2>
-<p>对于 2023 年 1 月 3 日之前发布的 java-tron 版本，其发布包均由 TRON 账户 <code>TKeAcHxgErbVXrG3N3TZiSV6AT566BHTj2</code> 进行签名。签名步骤如下：</p>
-<ol>
-<li>首先计算发布包可执行文件的 SHA256 哈希值。</li>
-<li>然后使用该 TRON 账户的私钥对 SHA256 哈希值进行签名。</li>
-</ol>
-<p>发布包的 SHA256 哈希值和签名结果可在本文档的 <a href="#historical-version-signature-information">历史版本签名信息</a> 章节中查看，也可以在 <a href="https://github.com/tronprotocol/java-tron/releases">GitHub Releases 页面</a> 查看。</p>
-<p>在这里，我们使用 TRON 上流行的 JavaScript 库 <a href="https://tronweb.network/docu/docs/intro/">TronWeb</a> 来演示验证签名的流程。 TronWeb 提供了 <code>Trx.verifySignature</code> 接口来验证签名。验证通过将返回 <code>true</code>，否则返回 <code>false</code>。请按照以下流程进行验证。</p>
-<h3 id="1-tronweb">1. 安装 TronWeb<a class="headerlink" href="#1-tronweb" title="Permanent link">&para;</a></h3>
-<p>如果您已经安装了 TronWeb，可以跳过此步骤。否则，请参照以下命令进行安装：</p>
-<div class="highlight"><pre><span></span><code>npm<span class="w"> </span>install<span class="w"> </span>-g<span class="w"> </span>tronweb
-</code></pre></div>
-<h3 id="2_1">2. 验证发布包的完整性<a class="headerlink" href="#2_1" title="Permanent link">&para;</a></h3>
-<p>为了确保发布包的完整性，您需要检查其 SHA256 哈希值是否与发布信息中提供的哈希值一致。</p>
-<p>以 <code>Odyssey-3.7</code> 版本为例：</p>
+<p>如果公钥服务器返回 <code>No data</code>，请重试对应的导入命令。</p>
+<h4 id="_2">核对公钥指纹<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h4>
+<p>在 GPG 的密钥列表中，主密钥和子密钥各有独立的指纹：</p>
 <ul>
-<li>发布包文件名为：<code>FullNode.jar</code></li>
-<li>发布包的 SHA256 为：<code>2fca93b09da4ac62641e03838e77fce99b4711ddb0c09aa91656c80fc9556d2e</code></li>
-<li>签名为：<code>21435e32131feb6d00ba8048df04e112e02569ec851064d8ecad2d4dd5da44b7628ddce16823dadfff6fd683fc58cee74964970621a845ee459e2c96a750de551b</code></li>
+<li><strong>主密钥（<code>pub</code>）</strong> 用于认证子密钥。确认签名者身份时，请核对完整的主密钥指纹。</li>
+<li><strong>签名子密钥（<code>sub</code>，标记为 <code>[S]</code>）</strong> 用于签署发布文件。验签时，GPG 可能同时显示主密钥和签名子密钥的指纹。</li>
 </ul>
-<p>在您的系统上执行以下命令来计算 <code>FullNode.jar</code> 的 SHA256 哈希值：</p>
+<p>新旧密钥使用相同的用户 ID（<code>build_tron &lt;build@tron.network&gt;</code>）。请勿仅凭用户 ID 或短密钥 ID 判断公钥是否正确。</p>
+<p>运行 <code>gpg --fingerprint</code> 查看本地公钥的指纹。<code>pub</code> 下方是主密钥的完整指纹；部分 GPG 版本还会在 <code>sub</code> 下方显示子密钥的指纹。<strong>首次使用新公钥时，请分别核对新旧两把公钥的主密钥指纹。</strong></p>
+<p>查看新公钥的指纹：</p>
+<div class="highlight"><pre><span></span><code>gpg<span class="w"> </span>--fingerprint<span class="w"> </span>EF0DEC5E337108873D7F6CD8F250625566821CF5
+</code></pre></div>
+<p>查看旧公钥的指纹：</p>
+<div class="highlight"><pre><span></span><code>gpg<span class="w"> </span>--fingerprint<span class="w"> </span>07B23298AEA4E006BD9A42DE785FB96D2C7C3CA5
+</code></pre></div>
+<p>请将命令输出中 <code>pub</code> 下方的完整指纹与下方列出的<a href="#release-keys">官方主密钥指纹</a>逐位比对。比对时可忽略空格。</p>
+<p>如果找不到公钥，请重新导入；如果指纹不匹配，请停止验签。</p>
+<h4 id="release-keys">java-tron 官方发布密钥指纹<a class="headerlink" href="#release-keys" title="Permanent link">&para;</a></h4>
+<div class="highlight"><pre><span></span><code>新密钥
+pub: EF0D EC5E 3371 0887 3D7F 6CD8 F250 6255 6682 1CF5
+sub: A00C 68FF 75A2 E766 F17F 4E89 5537 B049 7A79 1BAA
+
+旧密钥
+pub: 07B2 3298 AEA4 E006 BD9A 42DE 785F B96D 2C7C 3CA5
+sub: 1254 F859 D2B1 BD9F 66E7 107D F859 BCB4 4A28 290B
+</code></pre></div>
+<h3 id="confirm-the-new-key">3. 首次使用新公钥时，验证迁移声明<a class="headerlink" href="#confirm-the-new-key" title="Permanent link">&para;</a></h3>
+<p>java-tron 在更换签名密钥时发布了由旧密钥签署的迁移声明，其中包含新主密钥的指纹。首次使用新公钥时，请验证该声明，以确认新公钥的真实性。</p>
+<p>如果使用旧公钥验证 JAR 文件的签名，或此前已成功验证迁移声明并确认新公钥的指纹与声明一致，可直接进入<a href="#verify-file">第 4 步</a>。</p>
+<p>打开 <a href="https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.8.3/docs/gpg-transition.asc">java-tron 密钥迁移声明</a>，点击 <strong>Download raw file</strong>，下载原始文件 <code>gpg-transition.asc</code>。</p>
+<p>在文件所在目录执行以下命令。<code>--verify</code> 验证声明的签名，<code>--output -</code> 在终端中显示已签名的正文。</p>
+<div class="highlight"><pre><span></span><code>gpg<span class="w"> </span>--output<span class="w"> </span>-<span class="w"> </span>--verify<span class="w"> </span>gpg-transition.asc
+</code></pre></div>
+<p>下文以英文环境下的 GPG 输出为例。实际提示信息可能因 GPG 版本和系统语言设置而有所不同。</p>
+<p><strong>如果 GPG 提示签署迁移声明的主密钥或签名子密钥已被吊销，请停止验证，并查阅 <a href="https://github.com/tronprotocol/java-tron/releases">java-tron 发布说明</a>及官方安全公告。</strong></p>
+<p>命令输出包括 GPG 的验签结果和迁移声明的正文。请依次完成以下两项检查：</p>
+<p><strong>先确认声明由旧密钥签署。</strong> 在 GPG 的验签结果中，确认出现 <code>Good signature</code>（完好的签名），且 <code>using RSA key</code> 后的完整指纹与<a href="#release-keys">旧签名子密钥的指纹</a>一致：</p>
+<div class="highlight"><pre><span></span><code>gpg:                using RSA key 1254F859D2B1BD9F66E7107DF859BCB44A28290B
+gpg: Good signature from &quot;build_tron &lt;build@tron.network&gt;&quot; [unknown]
+</code></pre></div>
+<p>如果 <code>using RSA key</code> 后只显示密钥 ID，请执行以下命令，查看实际签署声明的子密钥指纹：</p>
+<div class="highlight"><pre><span></span><code>gpg<span class="w"> </span>--status-fd<span class="w"> </span><span class="m">1</span><span class="w"> </span>--verify<span class="w"> </span>gpg-transition.asc
+</code></pre></div>
+<p>如果输出中出现 <code>[GNUPG:] REVKEYSIG</code>，即使同时出现 <code>VALIDSIG</code>，也请停止验证。否则，找到以 <code>[GNUPG:] VALIDSIG</code> 开头的行，将紧跟在 <code>VALIDSIG</code> 后的完整指纹与第 2 步中「旧密钥」下的 <code>sub</code> 值逐位比对。请勿仅比对密钥 ID 或指纹的末尾几位。</p>
+<p><strong>再确认新公钥与声明一致。</strong> 在第一条命令输出的声明正文中找到 <code>They will transition to the following new GPG key:</code>，将该段的 <code>primary key</code> 与第 2 步查到的新主密钥指纹逐位比对。比对时可忽略空格。</p>
+<div class="highlight"><pre><span></span><code>primary key: EF0DEC5E337108873D7F6CD8F250625566821CF5
+</code></pre></div>
+<p>两项检查均通过后，再用新公钥验证 JAR 文件的签名。如果其中任一项检查未通过，请勿使用新公钥。若 GPG 提示密钥已过期或未受信任，请参阅<a href="#gpg-messages">常见提示及处理方式</a>。</p>
+<h3 id="verify-file">4. 验证发布文件的签名<a class="headerlink" href="#verify-file" title="Permanent link">&para;</a></h3>
+<p>在终端中进入 JAR 文件和签名文件所在的目录。验签命令的格式如下：</p>
+<div class="highlight"><pre><span></span><code>gpg --verify &lt;签名文件&gt; &lt;发布文件&gt;
+</code></pre></div>
+<p>请将 <code>&lt;签名文件&gt;</code> 和 <code>&lt;发布文件&gt;</code> 替换为实际下载的文件名，不保留尖括号。GPG 会根据签名文件中的信息自动查找对应的公钥，无需在命令中指定公钥。</p>
+<p>本例下载的签名文件为 <code>FullNode.jar.new.sig</code>，验签命令如下：</p>
+<div class="highlight"><pre><span></span><code>gpg<span class="w"> </span>--verify<span class="w"> </span>FullNode.jar.new.sig<span class="w"> </span>FullNode.jar
+</code></pre></div>
+<h3 id="check-result">5. 核对验签结果<a class="headerlink" href="#check-result" title="Permanent link">&para;</a></h3>
+<p>执行上述命令后，GPG 的部分输出如下：</p>
+<div class="highlight"><pre><span></span><code>gpg:                using RSA key A00C68FF75A2E766F17F4E895537B0497A791BAA
+gpg: Good signature from &quot;build_tron &lt;build@tron.network&gt;&quot; [unknown]
+Primary key fingerprint: EF0D EC5E 3371 0887 3D7F  6CD8 F250 6255 6682 1CF5
+</code></pre></div>
+<p>只有同时满足以下三个条件，验签才通过：</p>
 <ul>
-<li>
-<p><strong>macOS</strong>:</p>
-<div class="highlight"><pre><span></span><code>shasum<span class="w"> </span>-a<span class="w"> </span><span class="m">256</span><span class="w"> </span>FullNode.jar
-</code></pre></div>
-</li>
-<li>
-<p><strong>Debian、Ubuntu 和其他 Debian 衍生版系统</strong>:</p>
-<div class="highlight"><pre><span></span><code>sha256sum<span class="w"> </span>FullNode.jar
-</code></pre></div>
-</li>
+<li><strong>签名有效</strong>：GPG 显示 <code>Good signature</code>（完好的签名），表示签名与 JAR 文件的内容匹配。</li>
+<li><strong>主密钥指纹匹配</strong>：验签结果中的主密钥指纹与<a href="#keys-by-version">第 1 步</a>所选公钥的<a href="#release-keys">官方指纹</a>一致。</li>
+<li><strong>无密钥吊销警告</strong>：GPG 未提示主密钥或签名子密钥已被吊销。</li>
 </ul>
-<p>将命令输出的哈希值与发布信息中提供的哈希值进行比对。</p>
-<h3 id="3_1">3. 检查发布包签名<a class="headerlink" href="#3_1" title="Permanent link">&para;</a></h3>
-<p>使用 TronWeb 的 <code>Trx.verifySignature</code> 接口验证发布包的签名。在命令行中执行以下 JavaScript 代码：</p>
-<div class="highlight"><pre><span></span><code><span class="c1"># Trx.verifySignature(SHA256, ADDRESS, SIGNATURE));</span>
-node<span class="w"> </span>-e<span class="w"> </span><span class="s1">&#39;console.log(require(&quot;tronweb&quot;).Trx.verifySignature(</span>
-<span class="s1">    &quot;2fca93b09da4ac62641e03838e77fce99b4711ddb0c09aa91656c80fc9556d2e&quot;,</span>
-<span class="s1">    &quot;TKeAcHxgErbVXrG3N3TZiSV6AT566BHTj2&quot;,</span>
-<span class="s1">    &quot;21435e32131feb6d00ba8048df04e112e02569ec851064d8ecad2d4dd5da44b7628ddce16823dadfff6fd683fc58cee74964970621a845ee459e2c96a750de551b&quot;</span>
-<span class="s1">  ))&#39;</span>
+<p>本例使用新公钥。请将 <code>Primary key fingerprint</code> 一行的完整指纹与第 2 步中「新密钥」下的 <code>pub</code> 值逐位比对。比对时可忽略空格。</p>
+<p>如果验签结果中未显示 <code>Primary key fingerprint</code>，请参阅下文的<a href="#missing-primary-fingerprint">未显示主密钥指纹时如何处理</a>。</p>
+<p><strong>如果以上任一条件不满足，或无法确认主密钥指纹，请勿运行该文件。</strong> 请根据 GPG 的输出查阅<a href="#gpg-messages">常见提示及处理方式</a>。</p>
+<h4 id="missing-primary-fingerprint">未显示主密钥指纹时如何处理<a class="headerlink" href="#missing-primary-fingerprint" title="Permanent link">&para;</a></h4>
+<p>如果 GPG 未显示 <code>Primary key fingerprint</code>，可使用验签结果中 <code>using RSA key</code> 后的签名子密钥指纹查询对应的主密钥。</p>
+<p>本例中，签名子密钥的指纹为 <code>A00C68FF75A2E766F17F4E895537B0497A791BAA</code>。查询命令如下：</p>
+<div class="highlight"><pre><span></span><code>gpg<span class="w"> </span>--fingerprint<span class="w"> </span>A00C68FF75A2E766F17F4E895537B0497A791BAA
 </code></pre></div>
-<p>如果签名验证通过，将输出 <code>true</code>；否则，输出 <code>false</code>。</p>
+<p>验证其他版本或签名文件时，请将示例中的指纹替换为本次验签输出中的签名子密钥指纹。如果 <code>using RSA key</code> 后只显示密钥 ID，可将该 ID 作为 <code>gpg --fingerprint</code> 的参数。</p>
+<p><strong>密钥 ID 仅用于查找公钥。</strong> 请将查询结果中 <code>pub</code> 下方的完整指纹与第 2 步中对应的<a href="#release-keys">官方主密钥指纹</a>逐位比对。如果查询结果包含多把公钥，或无法确认实际签名所用的密钥，请勿运行该文件。</p>
+<h3 id="gpg-messages">常见提示及处理方式<a class="headerlink" href="#gpg-messages" title="Permanent link">&para;</a></h3>
+<p>下表列出了英文环境下常见的 GPG 提示及处理方式。实际提示可能因 GPG 版本和系统语言设置而有所不同。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">GPG 提示</th>
+<th style="text-align: left;">含义和处理方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>no valid OpenPGP data found</code></td>
+<td style="text-align: left;">GPG 未能识别有效的 OpenPGP 数据。请检查签名文件或密钥迁移声明是否完整，并确认下载的是原始文件，而不是 GitHub 网页。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Can't check signature: No public key</code></td>
+<td style="text-align: left;">GPG 未找到所需的公钥。请按<a href="#import-key">第 2 步</a>导入对应的公钥，再重新验签。验证迁移声明时需要旧公钥。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>BAD signature</code>（已损坏的签名）</td>
+<td style="text-align: left;">签名与文件不匹配。先检查两者是否来自同一版本、文件名是否对应，再重新下载并验签。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>WARNING: This key has been revoked ...</code>、<code>WARNING: This subkey has been revoked ...</code> 或 <code>REVKEYSIG</code></td>
+<td style="text-align: left;">主密钥或签名子密钥已被吊销。即使 GPG 显示 <code>Good signature</code>，也请停止验证。若正在验证迁移声明，请勿据此信任新公钥；若正在验证 JAR 文件，请勿运行该文件。请查阅 <a href="https://github.com/tronprotocol/java-tron/releases">java-tron 发布说明</a>及官方安全公告，确认后续处理方式。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>WARNING: This key is not certified with a trusted signature!</code></td>
+<td style="text-align: left;">GPG 无法通过本地信任关系确认密钥持有者的身份。确认签名有效、完整的主密钥指纹匹配且未收到密钥吊销警告后，可以忽略这条信任警告。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Note: This key has expired!</code></td>
+<td style="text-align: left;">旧签名子密钥于 2027 年 1 月 3 日到期。到期前生成的签名不会因子密钥到期而失效。仍须核对签名和主密钥指纹，并确认 GPG 未提示密钥已被吊销。</td>
+</tr>
+</tbody>
+</table>
+<h2 id="tron">使用 TRON 账户验签<a class="headerlink" href="#tron" title="Permanent link">&para;</a></h2>
+<p>在 GreatVoyage-v4.7.0.1 之前，java-tron 使用 TRON 账户对发布文件的 SHA-256 哈希值进行签名。官方签名账户的地址为 <code>TKeAcHxgErbVXrG3N3TZiSV6AT566BHTj2</code>。</p>
+<p>验签时，先确认本地文件的哈希值与发布记录一致，再验证该哈希值的签名是否来自上述账户。<strong>两项检查缺一不可。</strong></p>
+<p>下文以 <code>Odyssey-3.7</code> 的 <code>FullNode.jar</code> 为例。请从<a href="#historical-version-signature-information">历史版本签名信息</a>或 <a href="https://github.com/tronprotocol/java-tron/releases">java-tron 发布页</a>查找所下载版本的记录。验证 <code>FullNode.jar</code> 时，请使用同一版本下的 <code>FullNode sha256sum</code> 和 <code>FullNode signature</code>，不要混用 <code>SolidityNode</code> 的记录。</p>
+<h3 id="check-sha256">1. 核对文件的 SHA-256 哈希值<a class="headerlink" href="#check-sha256" title="Permanent link">&para;</a></h3>
+<p>在文件所在目录中，根据操作系统选择一条命令执行。验证其他文件时，请将 <code>FullNode.jar</code> 替换为实际文件名。</p>
+<ul>
+<li><strong>macOS</strong>：<code>shasum -a 256 FullNode.jar</code></li>
+<li><strong>Linux</strong>：<code>sha256sum FullNode.jar</code></li>
+</ul>
+<p>命令输出的第一列是本地文件的 SHA-256 哈希值。请将这 64 个十六进制字符与发布记录中的 <code>sha256sum</code> 逐位比对。本例的预期值为：</p>
+<div class="highlight"><pre><span></span><code>2fca93b09da4ac62641e03838e77fce99b4711ddb0c09aa91656c80fc9556d2e
+</code></pre></div>
+<p>如果两者不一致，请勿使用该文件。确认版本和文件名后，重新下载并核对。</p>
+<h3 id="check-tron-signature">2. 验证哈希值的签名<a class="headerlink" href="#check-tron-signature" title="Permanent link">&para;</a></h3>
+<p><a href="https://tronweb.network/docu/docs/intro/">TronWeb</a> 的 <code>Trx.verifySignature</code> 用于验证哈希值的签名是否来自指定的 TRON 账户。该方法<strong>不会读取本地 JAR 文件</strong>。</p>
+<p>验证其他版本或文件时，必须使用本地计算的 SHA-256 哈希值和对应的官方签名替换示例参数。直接运行未经修改的示例，只能验证示例中的哈希值与签名是否匹配。</p>
+<p>确认第 1 步中的哈希值一致后，在已安装 Node.js 和 npm 的环境中执行以下命令。如果当前项目已安装 TronWeb，可跳过安装步骤。</p>
+<div class="highlight"><pre><span></span><code>npm<span class="w"> </span>install<span class="w"> </span>tronweb
+</code></pre></div>
+<p>在安装 TronWeb 的项目目录中运行以下示例。<code>Trx.verifySignature</code> 的三个参数按以下顺序填写：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">参数</th>
+<th style="text-align: left;">填写内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">第一个参数：文件哈希值</td>
+<td style="text-align: left;">使用第 1 步计算出的 SHA-256 哈希值，不包含文件名。</td>
+</tr>
+<tr>
+<td style="text-align: left;">第二个参数：签名账户地址</td>
+<td style="text-align: left;">保留示例中的官方签名账户地址。</td>
+</tr>
+<tr>
+<td style="text-align: left;">第三个参数：签名</td>
+<td style="text-align: left;">使用发布记录中与版本和文件名对应的 <code>signature</code> 值。</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>node<span class="w"> </span>-e<span class="w"> </span><span class="s1">&#39;const { Trx } = require(&quot;tronweb&quot;);</span>
+<span class="s1">console.log(Trx.verifySignature(</span>
+<span class="s1">  &quot;2fca93b09da4ac62641e03838e77fce99b4711ddb0c09aa91656c80fc9556d2e&quot;,</span>
+<span class="s1">  &quot;TKeAcHxgErbVXrG3N3TZiSV6AT566BHTj2&quot;,</span>
+<span class="s1">  &quot;21435e32131feb6d00ba8048df04e112e02569ec851064d8ecad2d4dd5da44b7628ddce16823dadfff6fd683fc58cee74964970621a845ee459e2c96a750de551b&quot;</span>
+<span class="s1">))&#39;</span>
+</code></pre></div>
+<p>如果命令输出 <code>true</code>，且传入的哈希值与第 1 步核对过的本地文件哈希值一致，则验签通过。</p>
+<p>如果验签失败或命令执行异常，请根据以下情况排查：</p>
+<ul>
+<li><strong>返回 <code>false</code> 或提示参数错误</strong>：检查哈希值、签名账户地址和签名是否正确、完整。</li>
+<li><strong>找不到 <code>node</code> 命令</strong>：检查 Node.js 是否已正确安装。</li>
+<li><strong>找不到 <code>tronweb</code> 模块</strong>：确认已安装 TronWeb，并在安装该模块的项目目录中运行示例。</li>
+</ul>
+<p><strong>验签通过前，请勿运行该文件。</strong></p>
 <h3 id="historical-version-signature-information">历史版本签名信息<a class="headerlink" href="#historical-version-signature-information" title="Permanent link">&para;</a></h3>
+<p>按版本找到对应文件。<code>sha256sum</code> 是文件的 SHA-256 哈希值，<code>signature</code> 是对该哈希值生成的签名。</p>
 <h4 id="odyssey-37">Odyssey-3.7<a class="headerlink" href="#odyssey-37" title="Permanent link">&para;</a></h4>
 <div class="highlight"><pre><span></span><code>FullNode sha256sum: 2fca93b09da4ac62641e03838e77fce99b4711ddb0c09aa91656c80fc9556d2e
 FullNode signature: 21435e32131feb6d00ba8048df04e112e02569ec851064d8ecad2d4dd5da44b7628ddce16823dadfff6fd683fc58cee74964970621a845ee459e2c96a750de551b
@@ -4240,7 +4437,7 @@ SolidityNode signature:
     <span class="md-icon" title="最后更新">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年6月13日 02:56:54 UTC">2026年6月13日</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年12月26日 13:52:40 UTC">2026年12月26日</span>
   </span>
 
     

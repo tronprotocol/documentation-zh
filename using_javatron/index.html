@@ -373,6 +373,8 @@
       
         
       
+        
+      
     
     
       
@@ -539,6 +541,28 @@
   
   <span class="md-ellipsis">
     网络连接
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="admin_rpc/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Admin JSON-RPC
     
   </span>
   
@@ -3786,6 +3810,7 @@
 <h2 id="_3">其他配置<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="connecting_to_tron/">连接 TRON 网络</a> — 网络和创世区块设置、节点发现、主动与被动节点、连接限制、状态验证、故障排查和私链连接。</li>
+<li><a href="admin_rpc/">Admin JSON-RPC</a> — 通过 IPC 或 HTTP 查看连接、管理对等节点，以及维护重启后仍生效的 IP 封禁列表。</li>
 <li><a href="../architecture/database/">数据库配置</a> — 不同 CPU 架构支持的存储引擎、RocksDB 配置与优化，以及 x86_64 上从 LevelDB 迁移到 RocksDB。</li>
 <li><a href="../architecture/event/">事件订阅</a> — 通过 Kafka 或 MongoDB 插件进行本地事件订阅、支持的事件类型和过滤器、事件查询服务以及内置 ZeroMQ 订阅。</li>
 <li><a href="metrics/">设置节点指标监控</a> — 启用 java-tron 指标并部署 Prometheus 和 Grafana。</li>
@@ -3794,6 +3819,7 @@
 <ul>
 <li><a href="backup_restore/">备份与恢复</a> — 停止并归档节点数据目录、恢复备份，以及使用公开的主网或 Nile 数据快照。</li>
 <li><a href="toolkit/">节点维护工具</a> — Keystore 管理、数据库分区、Lite FullNode 数据裁剪、快速复制、LevelDB 到 RocksDB 转换、LevelDB 启动优化和 Merkle 根计算。</li>
+<li><a href="toolkit/#backfill-bloom">回填历史日志索引</a> — 使用 Toolkit 根据仍保留的交易回执重建缺失的 SectionBloom 索引条目。</li>
 </ul>
 
 
@@ -3815,7 +3841,7 @@
     <span class="md-icon" title="最后更新">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年9月24日 13:37:29 UTC">2026年9月24日</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年12月17日 03:55:21 UTC">2026年12月17日</span>
   </span>
 
     

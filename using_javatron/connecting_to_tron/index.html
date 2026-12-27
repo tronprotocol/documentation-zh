@@ -14,7 +14,7 @@
         <link rel="prev" href="../private_network/">
       
       
-        <link rel="next" href="../../architecture/database/">
+        <link rel="next" href="../admin_rpc/">
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
@@ -373,6 +373,8 @@
       
         
       
+        
+      
     
     
       
@@ -643,7 +645,7 @@
 </li>
         
           <li class="md-nav__item ">
-  <a href="#_7" class="md-nav__link" >
+  <a href="#_6" class="md-nav__link" >
     <span class="md-ellipsis">
       关闭节点发现
     </span>
@@ -657,7 +659,7 @@
 </li>
       
         <li class="md-nav__item has-children">
-  <a href="#_8" class="md-nav__link" onclick="toggleChildren(event)" aria-expanded="false">
+  <a href="#_7" class="md-nav__link" onclick="toggleChildren(event)" aria-expanded="false">
     <span class="md-ellipsis">
       节点连接
     </span>
@@ -667,7 +669,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item ">
-  <a href="#_9" class="md-nav__link" >
+  <a href="#_8" class="md-nav__link" >
     <span class="md-ellipsis">
       节点连接数量
     </span>
@@ -685,7 +687,25 @@
 </li>
         
           <li class="md-nav__item ">
-  <a href="#_10" class="md-nav__link" >
+  <a href="#publishing-a-dns-node-list" class="md-nav__link" >
+    <span class="md-ellipsis">
+      发布 DNS 节点列表
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item ">
+  <a href="#manage-peers-at-runtime" class="md-nav__link" >
+    <span class="md-ellipsis">
+      在运行时管理对等节点
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item ">
+  <a href="#_9" class="md-nav__link" >
     <span class="md-ellipsis">
       被动连接
     </span>
@@ -699,7 +719,7 @@
 </li>
       
         <li class="md-nav__item has-children">
-  <a href="#_11" class="md-nav__link" onclick="toggleChildren(event)" aria-expanded="false">
+  <a href="#_10" class="md-nav__link" onclick="toggleChildren(event)" aria-expanded="false">
     <span class="md-ellipsis">
       日志与节点状态验证
     </span>
@@ -709,7 +729,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item ">
-  <a href="#_12" class="md-nav__link" >
+  <a href="#_11" class="md-nav__link" >
     <span class="md-ellipsis">
       查看同步日志
     </span>
@@ -718,7 +738,7 @@
 </li>
         
           <li class="md-nav__item ">
-  <a href="#_13" class="md-nav__link" >
+  <a href="#_12" class="md-nav__link" >
     <span class="md-ellipsis">
       同步中日志示例：
     </span>
@@ -727,7 +747,7 @@
 </li>
         
           <li class="md-nav__item ">
-  <a href="#_14" class="md-nav__link" >
+  <a href="#_13" class="md-nav__link" >
     <span class="md-ellipsis">
       生产区块日志示例（超级代表节点）：
     </span>
@@ -736,7 +756,7 @@
 </li>
         
           <li class="md-nav__item ">
-  <a href="#_15" class="md-nav__link" >
+  <a href="#_14" class="md-nav__link" >
     <span class="md-ellipsis">
       查询节点状态
     </span>
@@ -745,7 +765,7 @@
 </li>
         
           <li class="md-nav__item ">
-  <a href="#_16" class="md-nav__link" >
+  <a href="#_15" class="md-nav__link" >
     <span class="md-ellipsis">
       验证节点同步状态
     </span>
@@ -759,7 +779,7 @@
 </li>
       
         <li class="md-nav__item ">
-  <a href="#_17" class="md-nav__link" >
+  <a href="#_16" class="md-nav__link" >
     <span class="md-ellipsis">
       常见连接问题排查
     </span>
@@ -768,7 +788,7 @@
 </li>
       
         <li class="md-nav__item has-children">
-  <a href="#_18" class="md-nav__link" onclick="toggleChildren(event)" aria-expanded="false">
+  <a href="#_17" class="md-nav__link" onclick="toggleChildren(event)" aria-expanded="false">
     <span class="md-ellipsis">
       连接私链网络
     </span>
@@ -778,7 +798,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item ">
-  <a href="#_19" class="md-nav__link" >
+  <a href="#_18" class="md-nav__link" >
     <span class="md-ellipsis">
       配置要点：
     </span>
@@ -787,7 +807,7 @@
 </li>
         
           <li class="md-nav__item ">
-  <a href="#_20" class="md-nav__link" >
+  <a href="#_19" class="md-nav__link" >
     <span class="md-ellipsis">
       搭建参考：
     </span>
@@ -804,6 +824,28 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../admin_rpc/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Admin JSON-RPC
+    
+  </span>
+  
+
+      </a>
     </li>
   
 
@@ -4006,7 +4048,7 @@
 </li>
         
           <li class="md-nav__item ">
-  <a href="#_7" class="md-nav__link" >
+  <a href="#_6" class="md-nav__link" >
     <span class="md-ellipsis">
       关闭节点发现
     </span>
@@ -4020,7 +4062,7 @@
 </li>
       
         <li class="md-nav__item has-children">
-  <a href="#_8" class="md-nav__link" onclick="toggleChildren(event)" aria-expanded="false">
+  <a href="#_7" class="md-nav__link" onclick="toggleChildren(event)" aria-expanded="false">
     <span class="md-ellipsis">
       节点连接
     </span>
@@ -4030,7 +4072,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item ">
-  <a href="#_9" class="md-nav__link" >
+  <a href="#_8" class="md-nav__link" >
     <span class="md-ellipsis">
       节点连接数量
     </span>
@@ -4048,7 +4090,25 @@
 </li>
         
           <li class="md-nav__item ">
-  <a href="#_10" class="md-nav__link" >
+  <a href="#publishing-a-dns-node-list" class="md-nav__link" >
+    <span class="md-ellipsis">
+      发布 DNS 节点列表
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item ">
+  <a href="#manage-peers-at-runtime" class="md-nav__link" >
+    <span class="md-ellipsis">
+      在运行时管理对等节点
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item ">
+  <a href="#_9" class="md-nav__link" >
     <span class="md-ellipsis">
       被动连接
     </span>
@@ -4062,7 +4122,7 @@
 </li>
       
         <li class="md-nav__item has-children">
-  <a href="#_11" class="md-nav__link" onclick="toggleChildren(event)" aria-expanded="false">
+  <a href="#_10" class="md-nav__link" onclick="toggleChildren(event)" aria-expanded="false">
     <span class="md-ellipsis">
       日志与节点状态验证
     </span>
@@ -4072,7 +4132,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item ">
-  <a href="#_12" class="md-nav__link" >
+  <a href="#_11" class="md-nav__link" >
     <span class="md-ellipsis">
       查看同步日志
     </span>
@@ -4081,7 +4141,7 @@
 </li>
         
           <li class="md-nav__item ">
-  <a href="#_13" class="md-nav__link" >
+  <a href="#_12" class="md-nav__link" >
     <span class="md-ellipsis">
       同步中日志示例：
     </span>
@@ -4090,7 +4150,7 @@
 </li>
         
           <li class="md-nav__item ">
-  <a href="#_14" class="md-nav__link" >
+  <a href="#_13" class="md-nav__link" >
     <span class="md-ellipsis">
       生产区块日志示例（超级代表节点）：
     </span>
@@ -4099,7 +4159,7 @@
 </li>
         
           <li class="md-nav__item ">
-  <a href="#_15" class="md-nav__link" >
+  <a href="#_14" class="md-nav__link" >
     <span class="md-ellipsis">
       查询节点状态
     </span>
@@ -4108,7 +4168,7 @@
 </li>
         
           <li class="md-nav__item ">
-  <a href="#_16" class="md-nav__link" >
+  <a href="#_15" class="md-nav__link" >
     <span class="md-ellipsis">
       验证节点同步状态
     </span>
@@ -4122,7 +4182,7 @@
 </li>
       
         <li class="md-nav__item ">
-  <a href="#_17" class="md-nav__link" >
+  <a href="#_16" class="md-nav__link" >
     <span class="md-ellipsis">
       常见连接问题排查
     </span>
@@ -4131,7 +4191,7 @@
 </li>
       
         <li class="md-nav__item has-children">
-  <a href="#_18" class="md-nav__link" onclick="toggleChildren(event)" aria-expanded="false">
+  <a href="#_17" class="md-nav__link" onclick="toggleChildren(event)" aria-expanded="false">
     <span class="md-ellipsis">
       连接私链网络
     </span>
@@ -4141,7 +4201,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item ">
-  <a href="#_19" class="md-nav__link" >
+  <a href="#_18" class="md-nav__link" >
     <span class="md-ellipsis">
       配置要点：
     </span>
@@ -4150,7 +4210,7 @@
 </li>
         
           <li class="md-nav__item ">
-  <a href="#_20" class="md-nav__link" >
+  <a href="#_19" class="md-nav__link" >
     <span class="md-ellipsis">
       搭建参考：
     </span>
@@ -4419,13 +4479,14 @@
 </code></pre></div>
 <p>对于 TRON 主网，可以使用<a href="https://developers.tron.network/docs/networks#public-node">社区公共节点</a>作为种子节点。如果想要获取最新的 <code>seed.node.ip.list</code>，可以在官方的<a href="https://github.com/tronprotocol/java-tron/blob/master/framework/src/main/resources/config.conf">配置文件</a>中查看。
 如果网卡支持 ipv6，可以使用上述列表中的 ipv6 地址格式的种子节点，将注释符 <code>#</code> 去掉即可。</p>
-<h4 id="_5">对等节点配置中的域名<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h4>
+<h4 id="domain-names-in-peer-configuration">对等节点配置中的域名<a class="headerlink" href="#domain-names-in-peer-configuration" title="Permanent link">&para;</a></h4>
 <p>从 GreatVoyage-v4.8.2 开始，<code>seed.node.ip.list</code>、<code>node.active</code>、<code>node.passive</code> 和 <code>node.fastForward</code> 除了支持 IP 地址外，还支持使用 <code>hostname:port</code> 格式的域名。这四个配置项中的 IPv6 地址必须使用 <code>[IPv6-address]:port</code> 格式，并且不能包含前导或尾随空白字符。</p>
 <p><code>node.backup.members</code> 同样支持域名和 IP 地址，但其中的条目不能包含端口。该列表中的 IPv6 地址不使用方括号，并且不能包含前导或尾随空白字符。所有备份节点统一使用 <code>node.backup.port</code> 单独配置的端口。完整的备份节点配置和部署示例请参阅<a href="../installing_javatron/#master-slave-mode-for-block-production-fullnodes">主从模式的出块全节点</a>。</p>
 <p>java-tron 在启动时将配置的域名解析为 IP 地址。解析时首先使用操作系统解析器，因此会读取 <code>/etc/hosts</code> 等本地映射；如果解析失败或超时，则回退到内置的公共 DNS 解析器。解析时优先尝试 IPv4，失败后再尝试 IPv6。对于 <code>seed.node.ip.list</code>、<code>node.active</code>、<code>node.passive</code> 和 <code>node.fastForward</code>，同一列表中的域名会并行解析，无法解析的条目会被跳过。<code>node.backup.members</code> 则会逐项校验，其中任一成员无法解析都会导致参数初始化失败，节点无法启动。</p>
 <p>只有 <code>node.backup.members</code> 中的域名会每 60 秒定时刷新，其他对等节点配置项中的域名不会自动刷新。</p>
 <p>这些对等节点配置项中的域名使用普通的 DNS A/AAAA 记录解析，与通过 <code>node.dns.treeUrls</code> 配置的 DNS 树节点发现机制不同。</p>
-<h4 id="_6">从数据库中读取的持久化节点<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h4>
+<p>只有在自动检测 IPv4 地址失败且主机支持 IPv4 时，节点才会在 P2P 握手中通告 <code>node.discovery.external.ip</code> 指定的地址。该配置项可留空，也可填写不带端口的 IPv4 地址。虽然上述对等节点列表支持主机名和 IPv6 地址，但在此处填写这两类值会导致节点无法启动。可在启动日志中查看 <code>Local ipv4</code>，确认 P2P 握手实际使用的地址。</p>
+<h4 id="_5">从数据库中读取的持久化节点<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h4>
 <p>持久化节点需要开启节点持久化服务。如果开启该功能，<a href="https://zh.wikipedia.org/wiki/Kademlia#%E8%B7%AF%E7%94%B1%E8%A1%A8">路由表</a> 中的节点会被定时任务写入数据库，如果节点启动的时候基于此数据库，会从数据库中读取这些节点作为种子节点使用。相关配置项：</p>
 <div class="highlight"><pre><span></span><code><span class="na">node.discovery</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">{</span>
 <span class="w">  </span><span class="na">...</span>
@@ -4440,12 +4501,12 @@
 <span class="w">  </span><span class="na">...</span>
 <span class="na">}</span>
 </code></pre></div>
-<h3 id="_7">关闭节点发现<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h3>
+<h3 id="_6">关闭节点发现<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h3>
 <p>在某些情况下（例如本地测试或节点固定的私有网络），可以通过设置 <code>node.discovery.enable = false</code> 关闭基于 UDP 的节点发现。</p>
 <p>虽然阻断 <code>node.listen.port</code> 指定端口（默认 <code>18888</code>）的 UDP 通信不会关闭节点发现服务，但会阻止发现消息的发送或接收，从而实质上阻断基于 UDP 的节点发现。</p>
 <p>关闭节点发现后，在相关 TCP P2P 端口可正常访问的前提下，节点仍可主动建立 TCP 连接（例如连接到 <code>node.active</code> 中配置的节点），也可接受 TCP 入站连接（例如来自 <code>node.passive</code> 中配置的节点）。</p>
-<h2 id="_8">节点连接<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h2>
-<h3 id="_9">节点连接数量<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h3>
+<h2 id="_7">节点连接<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h2>
+<h3 id="_8">节点连接数量<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h3>
 <p>节点的连接数量由以下几个参数共同控制，通常需要配合调优：</p>
 <ul>
 <li><code>node.maxConnections</code>：节点的最大连接数（默认值：30）。当连接数达到该上限后，来自非可信节点的被动连接会被拒绝。可信节点是指 IP 出现在 <code>node.passive</code>、<code>node.active</code> 或 <code>node.fastForward</code> 中的节点（这三处的 IP 都会被加入可信列表）。主动连接不受该限制约束：对 <code>node.active</code> 中配置的节点的主动连接，仅受 <code>node.active</code> 列表大小限制；对通过节点发现协议发现的节点的主动连接，由 <code>minConnections</code> 和 <code>minActiveConnections</code> 驱动（见下文）。</li>
@@ -4463,8 +4524,9 @@
 <span class="na">}</span>
 </code></pre></div>
 <p>注意：<code>minConnections</code> 不能超过 <code>maxConnections</code>，<code>minActiveConnections</code> 不能超过 <code>minConnections</code>，否则节点会在启动时自动将其修正到合法范围内。</p>
+<p>等待完成 P2P 握手的入站连接有单独的数量限制。每个 IP 地址最多可有 2 个等待握手的连接，可信 IP 地址也不例外。待握手连接总数达到 1,016 后，仅可信 IP 地址可使用剩余名额，总数上限为 1,024。调高 <code>node.maxConnections</code> 不会提高这些上限。</p>
 <h3 id="active-connection-active-peers">主动连接（Active Peers）<a class="headerlink" href="#active-connection-active-peers" title="Permanent link">&para;</a></h3>
-<p>主动连接的目标节点来源于三部分：</p>
+<p>节点从配置的对等节点列表、节点发现机制和 DNS 树中选取主动连接的目标节点。</p>
 <ul>
 <li>配置的主动节点(高优先级)，不依赖于节点发现，即使节点发现没有开启，当前节点也会主动向这些节点发起连接。相关配置项：</li>
 </ul>
@@ -4493,15 +4555,22 @@
 <span class="na">}</span>
 </code></pre></div>
 <p>相比较传统的静态种子节点列表，DNS 树机制在 P2P 网络引导方面具有节点动态更新、不易受攻击等优势。</p>
-<p>可以看到，目前主动连接的目标节点来源只有两类，一类是配置的主动节点，一类是节点发现获取到的可连接节点。</p>
-<h3 id="_10">被动连接<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h3>
+<p>如果您曾发布过 DNS 树，请参阅 <a href="https://github.com/tronprotocol/java-tron/blob/master/p2p/README.md#124-migration-for-previously-generated-tree-urls">DNS 树迁移指南</a>，检查是否需要更新其 URL。</p>
+<h3 id="publishing-a-dns-node-list">发布 DNS 节点列表<a class="headerlink" href="#publishing-a-dns-node-list" title="Permanent link">&para;</a></h3>
+<p>要发布 DNS 树，请设置 <code>node.dns.publish = true</code>，并在 <code>node.dns</code> 下配置以下参数。</p>
 <ul>
-<li><code>node.passive</code> 配置的节点。当这些节点主动向当前节点发起连接时，当前节点都会无条件的接受。</li>
+<li>填写 <code>dnsDomain</code>、<code>dnsPrivate</code>、<code>accessKeyId</code> 和 <code>accessKeySecret</code>。<code>dnsPrivate</code> 为签名私钥，应使用 64 个十六进制字符表示。请妥善保管私钥和 DNS 服务商的访问凭证。</li>
+<li>将 <code>serverType</code> 设为 <code>"aws"</code> 并填写 <code>awsRegion</code>，或设为 <code>"aliyun"</code> 并填写 <code>aliyunDnsEndpoint</code>。</li>
+<li>将 <code>changeThreshold</code> 设为正数，将 <code>maxMergeSize</code> 设为 1 至 5 之间的整数。设为 <code>0</code> 时使用各自的默认值，分别为 <code>0.1</code> 和 <code>5</code>。其他超出范围的值会导致节点无法启动。</li>
 </ul>
+<h3 id="manage-peers-at-runtime">在运行时管理对等节点<a class="headerlink" href="#manage-peers-at-runtime" title="Permanent link">&para;</a></h3>
+<p>使用 <a href="../admin_rpc/">Admin JSON-RPC</a> 可在不重启节点的情况下查看连接、管理对等节点，以及封禁或解封 IP 地址。</p>
+<h3 id="_9">被动连接<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h3>
+<p>接收入站连接时，节点会将 <code>node.passive</code> 中的 IP 地址视为可信地址。可信节点可跳过常规的连接数检查，但仍受握手数量限制和手动 IP 封禁列表的约束。</p>
 <div class="highlight"><pre><span></span><code><span class="na">node</span><span class="w"> </span><span class="s">{</span>
 <span class="w">  </span><span class="na">...</span>
 <span class="w">  </span><span class="na">passive</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">[</span>
-<span class="w">    </span><span class="c1"># Passive accept connection in any case</span>
+<span class="w">    </span><span class="c1"># 允许入站连接的可信对等节点</span>
 <span class="w">    </span><span class="c1"># Sample entries:</span>
 <span class="w">    </span><span class="c1"># &quot;192.0.2.20:18888&quot;,</span>
 <span class="w">    </span><span class="c1"># &quot;passive.example.com:18888&quot;</span>
@@ -4509,25 +4578,23 @@
 <span class="w">  </span><span class="na">...</span>
 <span class="w"> </span><span class="na">}</span>
 </code></pre></div>
-<ul>
-<li>其他节点。节点在发现其他节点的同时也会被其他节点发现，这些节点也有可能向当前节点主动发起连接。</li>
-</ul>
+<p>其他节点发现当前节点后，也可以主动向其发起连接。</p>
 <p>和节点发现基于 UDP 协议不一样，节点连接基于 TCP 协议 (Transmission Control Protocol)，但是被动连接绑定的端口号和节点发现绑定的端口号是一样的。如果一个节点为了安全起见，不想有被动连接，可以通过防火墙关闭 TCP 18888 端口实现。如果某个节点关闭了被动连接，整个网络拓扑会变成如下图所示：</p>
 <p><img alt="image" src="https://raw.githubusercontent.com/tronprotocol/documentation-zh/master/images/network_topology.png" /></p>
-<h2 id="_11">日志与节点状态验证<a class="headerlink" href="#_11" title="Permanent link">&para;</a></h2>
-<h3 id="_12">查看同步日志<a class="headerlink" href="#_12" title="Permanent link">&para;</a></h3>
+<h2 id="_10">日志与节点状态验证<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h2>
+<h3 id="_11">查看同步日志<a class="headerlink" href="#_11" title="Permanent link">&para;</a></h3>
 <p>TRON 节点日志位于 <code>logs/tron.log</code>，可通过如下命令实时查看：</p>
 <div class="highlight"><pre><span></span><code>tail<span class="w"> </span>-F<span class="w"> </span>logs/tron.log
 </code></pre></div>
-<h3 id="_13">同步中日志示例：<a class="headerlink" href="#_13" title="Permanent link">&para;</a></h3>
+<h3 id="_12">同步中日志示例：<a class="headerlink" href="#_12" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code>PushBlock block number: 76, cost/txs: 13/0 false.
 Success process block Num:76,ID:000000000000004c9e3899ee9952a7f0d9e4f692c7070a48390e6fea8099432f.
 </code></pre></div>
-<h3 id="_14">生产区块日志示例（超级代表节点）：<a class="headerlink" href="#_14" title="Permanent link">&para;</a></h3>
+<h3 id="_13">生产区块日志示例（超级代表节点）：<a class="headerlink" href="#_13" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code>Generate block 79336 begin
 Generate block 79336 success, trxs:0, pendingCount: 0, rePushCount: 0, postponedCount: 0
 </code></pre></div>
-<h3 id="_15">查询节点状态<a class="headerlink" href="#_15" title="Permanent link">&para;</a></h3>
+<h3 id="_14">查询节点状态<a class="headerlink" href="#_14" title="Permanent link">&para;</a></h3>
 <p>使用 HTTP 接口获取当前节点运行状态：</p>
 <div class="highlight"><pre><span></span><code>curl<span class="w"> </span>http://127.0.0.1:8090/wallet/getnodeinfo
 </code></pre></div>
@@ -4559,12 +4626,12 @@ Generate block 79336 success, trxs:0, pendingCount: 0, rePushCount: 0, postponed
 <span class="w">    </span><span class="nt">&quot;totalFlow&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">8735314</span>
 <span class="p">}</span>
 </code></pre></div>
-<h3 id="_16">验证节点同步状态<a class="headerlink" href="#_16" title="Permanent link">&para;</a></h3>
+<h3 id="_15">验证节点同步状态<a class="headerlink" href="#_15" title="Permanent link">&para;</a></h3>
 <p>将本地区块高度与同一网络中可信来源提供的区块高度进行比较。主网可以使用 <a href="https://tronscan.org/">TRONSCAN 区块浏览器</a>，测试网则使用对应网络的区块浏览器。</p>
 <div class="highlight"><pre><span></span><code>curl<span class="w"> </span>http://127.0.0.1:8090/wallet/getnowblock
 </code></pre></div>
 <p>两次查询之间可能产生新区块，因此区块高度可能存在小幅差异。应检查本地区块高度是否持续增长，并与参考高度保持接近。仅凭高度一致不能确认同步正常；还应比较相同高度的区块 ID，以确认节点同步的是同一条链。</p>
-<h2 id="_17">常见连接问题排查<a class="headerlink" href="#_17" title="Permanent link">&para;</a></h2>
+<h2 id="_16">常见连接问题排查<a class="headerlink" href="#_16" title="Permanent link">&para;</a></h2>
 <p>遇到节点无法连接网络时，可参考以下问题排查：</p>
 <ul>
 <li>
@@ -4579,19 +4646,19 @@ Generate block 79336 success, trxs:0, pendingCount: 0, rePushCount: 0, postponed
 </li>
 <li>
 <p><strong>未被动接受连接</strong></p>
-<p>使用 <code>node.passive</code> 接收来自可信节点的主动连接。</p>
+<p>检查监听端口和防火墙规则。如果对方是可信节点，请检查 <code>node.passive</code>，并确认其 IP 地址不在<a href="../admin_rpc/#choose-a-peer-operation">手动封禁列表</a>中。</p>
 </li>
 <li>
 <p><strong>Shasta 测试网不支持新节点加入</strong>，请选择 Nile 测试网。</p>
 </li>
 </ul>
-<h2 id="_18">连接私链网络<a class="headerlink" href="#_18" title="Permanent link">&para;</a></h2>
+<h2 id="_17">连接私链网络<a class="headerlink" href="#_17" title="Permanent link">&para;</a></h2>
 <p>开发者可通过搭建私有 TRON 网络，获得更大的测试灵活性和控制能力。</p>
-<h3 id="_19">配置要点：<a class="headerlink" href="#_19" title="Permanent link">&para;</a></h3>
+<h3 id="_18">配置要点：<a class="headerlink" href="#_18" title="Permanent link">&para;</a></h3>
 <ul>
 <li>使用私有的 <code>node.p2p.version</code> 值，确保不会与主网或测试网冲突</li>
 </ul>
-<h3 id="_20">搭建参考：<a class="headerlink" href="#_20" title="Permanent link">&para;</a></h3>
+<h3 id="_19">搭建参考：<a class="headerlink" href="#_19" title="Permanent link">&para;</a></h3>
 <ul>
 <li>请参考文档 <a href="../private_network/">私链网络</a> 获取完整的私链部署说明。</li>
 </ul>
@@ -4615,7 +4682,7 @@ Generate block 79336 success, trxs:0, pendingCount: 0, rePushCount: 0, postponed
     <span class="md-icon" title="最后更新">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年10月22日 04:39:00 UTC">2026年10月22日</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年12月17日 03:55:21 UTC">2026年12月17日</span>
   </span>
 
     
@@ -4653,13 +4720,13 @@ Generate block 79336 success, trxs:0, pendingCount: 0, rePushCount: 0, postponed
         
         
           
-          <a href="../../architecture/database/" class="md-footer__link md-footer__link--next" aria-label="下一页: 数据库配置">
+          <a href="../admin_rpc/" class="md-footer__link md-footer__link--next" aria-label="下一页: Admin JSON-RPC">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 下一页
               </span>
               <div class="md-ellipsis">
-                数据库配置
+                Admin JSON-RPC
               </div>
             </div>
             <div class="md-footer__button md-icon">

@@ -373,6 +373,8 @@
       
         
       
+        
+      
     
     
       
@@ -539,6 +541,28 @@
   
   <span class="md-ellipsis">
     网络连接
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using_javatron/admin_rpc/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Admin JSON-RPC
     
   </span>
   
@@ -4128,6 +4152,7 @@ bin/kafka-server-start.sh<span class="w"> </span>config/server.properties<span c
 <li><code>blockNumber</code>: 区块高度。</li>
 <li><code>energyUsageTotal</code>: 交易消耗的能量（Energy）总量。</li>
 <li><code>energyFee</code>: 为支付能量费用而燃烧的 TRX 数量（以 <code>sun</code> 为单位）。</li>
+<li><code>energyUnitPrice</code>: 区块时间戳对应的能量单价（以 <code>sun</code> 为单位）。仅当 <code>ethCompatible = true</code> 且能获取区块内所有交易的执行结果时才填充此字段，默认值为 <code>0</code>。</li>
 <li><code>removed</code>: 如果该交易事件因主链切换而被回滚，则为 <code>true</code>；否则为 <code>false</code>。</li>
 </ul>
 <p>更多字段请参考 <a href="https://github.com/tronprotocol/java-tron/blob/develop/common/src/main/java/org/tron/common/logsfilter/trigger/TransactionLogTrigger.java">TransactionLogTrigger</a>。</p>
@@ -4185,6 +4210,12 @@ bin/kafka-server-start.sh<span class="w"> </span>config/server.properties<span c
 <li><code>solidityevent</code>: 与 <code>contractevent</code> 对应，仅推送固化区块中的事件。</li>
 <li><code>soliditylog</code>: 与 <code>contractlog</code> 对应，仅推送固化区块中的日志，解码和冗余推送规则相同。</li>
 </ul>
+<p>启用 <code>contractParse</code> 后，解码器会跳过超出以下限制的 ABI 或单个事件定义。</p>
+<ul>
+<li><strong>每个 ABI</strong>：最多包含 1,024 个条目，其中非匿名事件最多 512 个。</li>
+<li><strong>每个事件定义</strong>：最多包含 64 个输入参数。事件名、参数名和参数类型各自不得超过 256 个 UTF-16 代码单元。</li>
+</ul>
+<p>如需接收未匹配任何事件定义的原始日志，请订阅 <code>contractlog</code> 或 <code>soliditylog</code>。</p>
 <p>合约事件中包含的主要字段：</p>
 <ul>
 <li><code>transactionId</code>: 交易哈希。</li>
@@ -4529,7 +4560,7 @@ db.solidity.find<span class="o">()</span>
 <li><code>native.useNativeQueue</code>: <code>true</code> 为使用内置消息队列，<code>false</code> 为使用事件插件</li>
 <li><code>enable</code>: 事件订阅的全局开关。内置队列必须将其设为 <code>true</code> 才能推送事件，除非同时指定了兼容保留的 <code>--es</code> 命令行参数。</li>
 <li><code>native.bindport</code>: ZeroMQ 发布者绑定端口。本例中为 <code>5555</code>，所以订阅者应连接的发布者地址为<code>"tcp://127.0.0.1:5555"</code></li>
-<li><code>native.sendqueuelength</code>: 发送队列的长度，即当订阅者接收消息较慢的情况下，TCP 缓冲区最多容纳的发布者发布的消息数量，超过则丢弃</li>
+<li><code>native.sendqueuelength</code>: ZeroMQ 为每个订阅者维护的发送队列最多可容纳的消息数。如果订阅者接收过慢，队列满后可能会丢失消息。设为 <code>0</code> 或负数时，节点使用默认值 1,000 条。</li>
 <li><code>topics</code>: 订阅的 <a href="#event-types">事件类型</a>，包括区块类型、交易类型等</li>
 </ul>
 <p>使用 V2.0 事件服务框架时，ZeroMQ 也支持历史事件回溯。将 <code>event.subscribe.version</code> 设为 <code>1</code>，并将 <code>event.subscribe.startSyncBlockNum</code> 设为大于 <code>0</code> 的区块高度，作为历史事件回溯的起点。历史回溯过程中，只处理高度低于节点最新固化区块高度的区块。节点必须保存生成所订阅事件所需的历史数据。事件会根据节点本地保存的区块链数据重新生成，并通过 ZeroMQ 发布。</p>
@@ -4591,7 +4622,7 @@ received a message related to: blockTrigger, containing message: {&quot;timeStam
     <span class="md-icon" title="最后更新">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年10月26日 10:27:27 UTC">2026年10月26日</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年12月17日 03:55:21 UTC">2026年12月17日</span>
   </span>
 
     

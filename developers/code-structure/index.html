@@ -371,6 +371,8 @@
       
         
       
+        
+      
     
     
       
@@ -537,6 +539,28 @@
   
   <span class="md-ellipsis">
     网络连接
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using_javatron/admin_rpc/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Admin JSON-RPC
     
   </span>
   
@@ -3335,6 +3359,15 @@
 </li>
         
           <li class="md-nav__item ">
+  <a href="#p2p" class="md-nav__link" >
+    <span class="md-ellipsis">
+      p2p
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item ">
   <a href="#common" class="md-nav__link" >
     <span class="md-ellipsis">
       common
@@ -3832,6 +3865,15 @@
 </li>
         
           <li class="md-nav__item ">
+  <a href="#p2p" class="md-nav__link" >
+    <span class="md-ellipsis">
+      p2p
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item ">
   <a href="#common" class="md-nav__link" >
     <span class="md-ellipsis">
       common
@@ -3934,7 +3976,7 @@
 <h1 id="java-tron">java-tron核心模块<a class="headerlink" href="#java-tron" title="Permanent link">&para;</a></h1>
 <h2 id="_1">代码结构<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
 <p>java-tron是基于Java语言开发的TRON网络客户端，它实现了TRON白皮书中所提到的所有功能，包括共识机制、密码学、数据库、TVM虚拟机、网络管理等。我们可以通过启动java-tron来运行一个TRON网络节点。在本文中，我们将详细描述java-tron的代码结构，介绍其各个功能模块的作用，便于开发者后续的代码分析与开发。</p>
-<p>java-tron采用模块化的代码结构，代码结构清晰，易于维护与扩展。java-tron 的核心由 7 个模块组成：<a href="#protocol">protocol</a>、<a href="#common">common</a>、<a href="#chainbase">chainbase</a>、<a href="#consensus">consensus</a>、<a href="#actuator">actuator</a>、<a href="#crypto">crypto</a>、<a href="#framework">framework</a>，本文将分别介绍这 7 个核心模块的功能及其代码组织结构。除此之外，java-tron 还包含三个辅助模块：</p>
+<p>java-tron采用模块化的代码结构，代码结构清晰，易于维护与扩展。java-tron 的核心由 8 个模块组成：<a href="#protocol">protocol</a>、<a href="#p2p">p2p</a>、<a href="#common">common</a>、<a href="#chainbase">chainbase</a>、<a href="#consensus">consensus</a>、<a href="#actuator">actuator</a>、<a href="#crypto">crypto</a>、<a href="#framework">framework</a>，本文将分别介绍这 8 个核心模块的功能及其代码组织结构。除此之外，java-tron 还包含三个辅助模块：</p>
 <ul>
 <li><code>plugins</code> - 节点维护工具集（Toolkit），提供数据库的 lite、convert、copy、move、archive 等离线操作工具，以及密钥库管理命令</li>
 <li><code>platform</code> - CPU 架构适配模块，将 <code>common</code> 中的共享代码与构建时选择的 <code>x86</code> 或 <code>arm</code> 实现组合使用，包括数学运算和市场订单比较器</li>
@@ -3962,12 +4004,38 @@
 <ul>
 <li><code>api/</code> - java-tron节点对外提供的gRPC接口及数据结构</li>
 <li><code>core/</code> - 节点间及节点内部各个模块间通信的数据结构<ul>
-<li><code>Discover.proto</code> - 节点发现相关的数据结构</li>
+<li><code>Discover.proto</code> - 定义 <code>Endpoint</code> 和 <code>BackupMessage</code></li>
 <li><code>TronInventoryItems.proto</code> - 节点间区块传输相关数据结构</li>
 <li><code>contract/</code> - 合约相关的数据结构</li>
 <li><code>Tron.proto</code> - 其它重要的数据结构定义，其中包括账户、区块、交易、资源、超级代表、投票、提案相关的数据结构。</li>
 </ul>
 </li>
+</ul>
+<h3 id="p2p">p2p<a class="headerlink" href="#p2p" title="Permanent link">&para;</a></h3>
+<p><a href="https://github.com/tronprotocol/java-tron/tree/master/p2p">p2p</a> 模块负责发现对等节点、管理 DNS 节点列表、建立和维护 TCP 连接以及收发保活消息。用于节点发现的 UDP 消息定义在 <code>p2p/src/main/proto/Discover.proto</code> 中。</p>
+<div class="highlight"><pre><span></span><code>|-- p2p/src/main
+    |-- java/org/tron/p2p
+    |   |-- P2pConfig.java
+    |   |-- P2pEventHandler.java
+    |   |-- P2pService.java
+    |   |-- base
+    |   |-- connection
+    |   |-- discover
+    |   |-- dns
+    |   |-- example
+    |   |-- exception
+    |   |-- stats
+    |   |-- utils
+    |-- proto
+        |-- Connect.proto
+        |-- Discover.proto
+</code></pre></div>
+<ul>
+<li><code>P2pService.java</code> - 启动和停止 P2P 服务，管理对等节点连接</li>
+<li><code>P2pEventHandler.java</code> - 定义与对等节点建立连接、断开连接以及收到消息时的回调方法</li>
+<li><code>connection/</code> - 管理 TCP 连接、握手和保活消息</li>
+<li><code>discover/</code> - 通过 UDP 发现对等节点</li>
+<li><code>dns/</code> - 发布和获取 DNS 节点列表</li>
 </ul>
 <h3 id="common">common<a class="headerlink" href="#common" title="Permanent link">&para;</a></h3>
 <p>common模块对公共组件和一些工具类进行了封装，比如异常处理、指标监控工具等，以方便其他模块调用。</p>
@@ -3976,7 +4044,6 @@
     |-- common
     |   |-- args
     |   |-- cache
-    |   |-- config
     |   |-- cron
     |   |-- entity
     |   |-- es
@@ -3990,11 +4057,12 @@
     |   |-- setting
     |   |-- utils
     |-- core
-        |-- config
-        |-- db
-        |-- db2
-        |-- exception
-        |-- vm
+    |   |-- config
+    |   |-- db
+    |   |-- db2
+    |   |-- exception
+    |   |-- vm
+    |-- json
 </code></pre></div>
 <ul>
 <li><code>common/prometheus</code> - prometheus指标监控</li>
@@ -4062,7 +4130,7 @@
 </li>
 </ul>
 <blockquote>
-<p>chainbase 模块的详细解析——交易处理、状态回滚、区块持久化与数据持久化——见 <a href="../chainbase/">ChainBase 深入解析</a>。</p>
+<p>chainbase 模块的详细解析——交易处理、状态回滚、区块固化与数据持久化——见 <a href="../chainbase/">ChainBase 深入解析</a>。</p>
 </blockquote>
 <h3 id="consensus">consensus<a class="headerlink" href="#consensus" title="Permanent link">&para;</a></h3>
 <p>共识机制是区块链中非常重要的模块，常见的有 PoW、PoS、DPoS、PBFT 等，联盟链以及其他一些可信网络中也会采用 Paxos、Raft 等共识机制，共识的选择需要和业务场景相匹配，比如对共识效率敏感实时游戏类就不适合采用 PoW，而对实时性要求极高的交易所来说 PBFT 可能是首选。所以支持可替换的共识是非常有必要的，同时也是实现特定应用区块链的重要一环，consensus 模块最终目标是能够让应用开发者能够像配置参数那样简单的切换共识机制。</p>
@@ -4114,10 +4182,11 @@
 </ul>
 <p>开发者也可以根据自身业务实现 Actuator 接口，来实现自定义交易类型的处理。</p>
 <h3 id="crypto">crypto<a class="headerlink" href="#crypto" title="Permanent link">&para;</a></h3>
-<p>crypto是一个相对独立的模块，但也是非常重要的模块，java-tron中的数据安全几乎全由该模块来保证，目前支持SM2和ECKey加密算法。</p>
+<p>crypto 模块提供数字签名、地址派生和密钥库管理功能。</p>
 <p><a href="https://github.com/tronprotocol/java-tron/tree/develop/crypto">crypto</a>模块的路径为<code>https://github.com/tronprotocol/java-tron/tree/develop/crypto</code>，其目录结构如下：
 <div class="highlight"><pre><span></span><code>|-- crypto/src/main/java/org/tron
     |-- common
+    |   |-- bloom
     |   |-- crypto
     |       |-- Blake2bfMessageDigest.java
     |       |-- ECKey.java
@@ -4125,10 +4194,8 @@
     |       |-- Rsv.java
     |       |-- SignInterface.java
     |       |-- SignUtils.java
-    |       |-- SignatureInterface.java
     |       |-- cryptohash
     |       |-- jce
-    |       |-- sm2
     |       |-- zksnark
     |-- keystore
         |-- Credentials.java
@@ -4137,11 +4204,11 @@
         |-- WalletUtils.java
 </code></pre></div></p>
 <ul>
-<li><code>common/crypto</code> - 提供密码学原语及其实现；<code>ECKey.java</code> 提供基于 secp256k1 的 ECDSA 实现，<code>sm2</code> 提供 SM2 签名实现，<code>zksnark</code> 提供零知识证明所用密码学原语的实现</li>
+<li><code>common/crypto</code> - 提供密码学原语及其实现。<code>ECKey.java</code> 提供基于 secp256k1 的 ECDSA 实现，<code>zksnark</code> 提供零知识证明所用密码学原语的实现</li>
 <li><code>keystore</code> - 提供密钥库文件管理工具</li>
 </ul>
 <h3 id="framework">framework<a class="headerlink" href="#framework" title="Permanent link">&para;</a></h3>
-<p>framework是 java-tron 的核心模块，也是节点的入口，framework 模块负责各个模块的初始化及业务逻辑的跳转，framework包含了节点对外提供的服务、区块广播及处理流程；底层的节点发现与连接传输由外部依赖 libp2p 提供，而 TRON 协议层（握手、保活、消息分发、同步与广播）仍由 framework 的 <code>core/net</code> 负责。</p>
+<p>framework 是 java-tron 的核心模块，也是节点的入口，负责初始化其他模块并处理核心业务逻辑。该模块包含节点对外提供的服务以及区块广播和处理流程。<a href="#p2p">p2p</a> 模块负责对等节点发现、TCP 连接、传输层握手和保活消息，framework 的 <code>core/net</code> 则负责应用层握手、消息分发、同步和广播。</p>
 <p><a href="https://github.com/tronprotocol/java-tron/tree/develop/framework">framework</a>模块的代码路径为<code>https://github.com/tronprotocol/java-tron/tree/develop/framework</code>，其目录结构如下：</p>
 <div class="highlight"><pre><span></span><code>|-- framework/src/main/java/org/tron
     |-- common
@@ -4153,6 +4220,7 @@
     |   |-- zksnark
     |-- core
     |   |-- Wallet.java
+    |   |-- admission
     |   |-- capsule
     |   |-- config
     |   |-- consensus
@@ -4160,6 +4228,9 @@
     |   |-- metrics
     |   |-- net
     |   |-- services
+    |   |   |-- admin
+    |   |   |-- http
+    |   |   |-- jsonrpc
     |   |-- trie
     |   |-- zen
     |-- program
@@ -4167,13 +4238,17 @@
 </code></pre></div>
 <ul>
 <li><code>program/FullNode.java</code>  - 它是程序的入口点，初始化对外的HTTP、gRPC和json-rpc接口服务</li>
-<li><code>core/services</code> - 定义了对外提供的服务，其子目录<code>http/</code>包含了所有的http接口处理类，<code>jsonrpc/</code> 包含了所有的json-rpc接口处理类</li>
+<li><code>core/services</code> - 实现节点的 HTTP、gRPC 和 JSON-RPC 服务<ul>
+<li><code>http/servlets/</code> - 包含 HTTP 请求处理类，详见<a href="../demo/">开发示例</a></li>
+<li><code>jsonrpc/</code> - 实现公共 JSON-RPC 接口</li>
+<li><code>admin/</code> - 通过 IPC 和 HTTP 提供节点管理 JSON-RPC 接口</li>
+</ul>
+</li>
 <li><code>core/net</code> - 消息处理及网络业务逻辑，其子目录<code>service/</code> 为交易及区块广播、区块抓取及同步逻辑</li>
 <li><code>core/db/Manager.java</code> - 交易及区块校验并处理逻辑</li>
 </ul>
 <blockquote>
-<p><strong>说明</strong>：早期版本中，节点发现与节点连接管理的底层实现位于 framework 模块的 <code>common/overlay</code> 目录（<code>discover</code>、<code>server</code> 等子目录）。该 P2P 网络底层现已抽离为独立的外部依赖 <a href="https://github.com/tronprotocol/libp2p"><code>io.github.tronprotocol:libp2p</code></a>，framework 中不再保留 <code>common/overlay</code> 与 <code>common/net</code> 目录。底层的节点发现与连接传输现由 libp2p 库提供，framework 通过 <code>core/net</code>（如 <code>TronNetService</code>）与之对接；其上的 TRON 协议层——握手、保活、消息分发、同步、广播以及 peer 业务状态管理——仍保留在 <code>core/net</code> 中。</p>
-<p>其上的网络层位于 <code>core/net</code>。P2P 网络子系统的详细解析——区块同步、区块和交易广播——见 <a href="../network/">P2P 网络深入解析</a>。</p>
+<p><code>core/net/TronNetService.java</code> 启动本地 P2P 服务并注册节点的消息处理器。详见 <a href="../network/">P2P 网络深入解析</a>。</p>
 </blockquote>
 <h3 id="_2">总结<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h3>
 <p>本文主要介绍了java-tron的代码结构，以及各个功能模块的作用、位置及目录结构，通过本文您会对java-tron的整体结构及关键接口有了大致的了解，方便后续的代码分析和开发。</p>
@@ -4197,7 +4272,7 @@
     <span class="md-icon" title="最后更新">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年8月24日 13:52:59 UTC">2026年8月24日</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年12月24日 09:42:34 UTC">2026年12月24日</span>
   </span>
 
     
