@@ -36,7 +36,7 @@
       "html_url": "https://tronprotocol.github.io/documentation-zh/using_javatron/",
       "markdown_url": "https://raw.githubusercontent.com/tronprotocol/documentation-zh/master/docs/using_javatron/index.md",
       "source_path": "docs/using_javatron/index.md",
-      "last_modified": "2026-09-24T21:37:29+08:00"
+      "last_modified": "2026-12-17T11:55:21+08:00"
     },
     {
       "title": "部署 java-tron 节点",
@@ -44,7 +44,7 @@
       "html_url": "https://tronprotocol.github.io/documentation-zh/using_javatron/installing_javatron/",
       "markdown_url": "https://raw.githubusercontent.com/tronprotocol/documentation-zh/master/docs/using_javatron/installing_javatron.md",
       "source_path": "docs/using_javatron/installing_javatron.md",
-      "last_modified": "2026-11-23T17:40:36+08:00"
+      "last_modified": "2026-12-17T11:55:21+08:00"
     },
     {
       "title": "节点配置",
@@ -52,7 +52,7 @@
       "html_url": "https://tronprotocol.github.io/documentation-zh/using_javatron/configuration/",
       "markdown_url": "https://raw.githubusercontent.com/tronprotocol/documentation-zh/master/docs/using_javatron/configuration.md",
       "source_path": "docs/using_javatron/configuration.md",
-      "last_modified": "2026-10-29T19:09:02+08:00"
+      "last_modified": "2026-12-17T11:55:21+08:00"
     },
     {
       "title": "节点日志",
@@ -68,7 +68,7 @@
       "html_url": "https://tronprotocol.github.io/documentation-zh/using_javatron/litefullnode/",
       "markdown_url": "https://raw.githubusercontent.com/tronprotocol/documentation-zh/master/docs/using_javatron/litefullnode.md",
       "source_path": "docs/using_javatron/litefullnode.md",
-      "last_modified": "2026-10-28T17:33:46+08:00"
+      "last_modified": "2026-12-17T11:55:21+08:00"
     },
     {
       "title": "私链网络",
@@ -76,7 +76,7 @@
       "html_url": "https://tronprotocol.github.io/documentation-zh/using_javatron/private_network/",
       "markdown_url": "https://raw.githubusercontent.com/tronprotocol/documentation-zh/master/docs/using_javatron/private_network.md",
       "source_path": "docs/using_javatron/private_network.md",
-      "last_modified": "2026-10-28T17:18:06+08:00"
+      "last_modified": "2026-12-17T11:55:21+08:00"
     },
     {
       "title": "连接 TRON 网络指南",
@@ -84,7 +84,15 @@
       "html_url": "https://tronprotocol.github.io/documentation-zh/using_javatron/connecting_to_tron/",
       "markdown_url": "https://raw.githubusercontent.com/tronprotocol/documentation-zh/master/docs/using_javatron/connecting_to_tron.md",
       "source_path": "docs/using_javatron/connecting_to_tron.md",
-      "last_modified": "2026-10-22T12:39:00+08:00"
+      "last_modified": "2026-12-17T11:55:21+08:00"
+    },
+    {
+      "title": "Admin JSON-RPC",
+      "section": "运维节点",
+      "html_url": "https://tronprotocol.github.io/documentation-zh/using_javatron/admin_rpc/",
+      "markdown_url": "https://raw.githubusercontent.com/tronprotocol/documentation-zh/master/docs/using_javatron/admin_rpc.md",
+      "source_path": "docs/using_javatron/admin_rpc.md",
+      "last_modified": "2026-12-17T11:55:21+08:00"
     },
     {
       "title": "数据库配置指南",
@@ -92,7 +100,7 @@
       "html_url": "https://tronprotocol.github.io/documentation-zh/architecture/database/",
       "markdown_url": "https://raw.githubusercontent.com/tronprotocol/documentation-zh/master/docs/architecture/database.md",
       "source_path": "docs/architecture/database.md",
-      "last_modified": "2026-10-22T18:56:35+08:00"
+      "last_modified": "2026-12-17T11:55:21+08:00"
     },
     {
       "title": "事件订阅",
@@ -100,7 +108,7 @@
       "html_url": "https://tronprotocol.github.io/documentation-zh/architecture/event/",
       "markdown_url": "https://raw.githubusercontent.com/tronprotocol/documentation-zh/master/docs/architecture/event.md",
       "source_path": "docs/architecture/event.md",
-      "last_modified": "2026-10-26T18:27:27+08:00"
+      "last_modified": "2026-12-17T11:55:21+08:00"
     },
     {
       "title": "java-tron 节点指标监控",
@@ -108,7 +116,7 @@
       "html_url": "https://tronprotocol.github.io/documentation-zh/using_javatron/metrics/",
       "markdown_url": "https://raw.githubusercontent.com/tronprotocol/documentation-zh/master/docs/using_javatron/metrics.md",
       "source_path": "docs/using_javatron/metrics.md",
-      "last_modified": "2026-10-28T11:38:53+08:00"
+      "last_modified": "2026-12-17T11:55:21+08:00"
     },
     {
       "title": "TRON 网络节点数据备份与恢复",
@@ -124,7 +132,7 @@
       "html_url": "https://tronprotocol.github.io/documentation-zh/using_javatron/toolkit/",
       "markdown_url": "https://raw.githubusercontent.com/tronprotocol/documentation-zh/master/docs/using_javatron/toolkit.md",
       "source_path": "docs/using_javatron/toolkit.md",
-      "last_modified": "2026-11-03T15:31:33+08:00"
+      "last_modified": "2026-12-17T11:55:21+08:00"
     },
     {
       "title": "java-tron API 接口",
@@ -700,7 +708,7 @@
       "html_url": "https://tronprotocol.github.io/documentation-zh/mechanism-algorithm/dpos/",
       "markdown_url": "https://raw.githubusercontent.com/tronprotocol/documentation-zh/master/docs/mechanism-algorithm/dpos.md",
       "source_path": "docs/mechanism-algorithm/dpos.md",
-      "last_modified": "2026-11-12T17:04:40+08:00"
+      "last_modified": "2026-12-24T17:42:34+08:00"
     },
     {
       "title": "超级代表与委员会",
@@ -716,7 +724,7 @@
       "html_url": "https://tronprotocol.github.io/documentation-zh/mechanism-algorithm/account/",
       "markdown_url": "https://raw.githubusercontent.com/tronprotocol/documentation-zh/master/docs/mechanism-algorithm/account.md",
       "source_path": "docs/mechanism-algorithm/account.md",
-      "last_modified": "2026-11-20T14:43:50+08:00"
+      "last_modified": "2026-12-24T17:42:34+08:00"
     },
     {
       "title": "资源模型",
@@ -724,7 +732,7 @@
       "html_url": "https://tronprotocol.github.io/documentation-zh/mechanism-algorithm/resource/",
       "markdown_url": "https://raw.githubusercontent.com/tronprotocol/documentation-zh/master/docs/mechanism-algorithm/resource.md",
       "source_path": "docs/mechanism-algorithm/resource.md",
-      "last_modified": "2026-11-20T14:43:57+08:00"
+      "last_modified": "2026-12-24T17:42:34+08:00"
     },
     {
       "title": "系统合约",
@@ -732,7 +740,7 @@
       "html_url": "https://tronprotocol.github.io/documentation-zh/mechanism-algorithm/system-contracts/",
       "markdown_url": "https://raw.githubusercontent.com/tronprotocol/documentation-zh/master/docs/mechanism-algorithm/system-contracts.md",
       "source_path": "docs/mechanism-algorithm/system-contracts.md",
-      "last_modified": "2026-11-24T17:11:42+08:00"
+      "last_modified": "2026-12-24T17:42:34+08:00"
     },
     {
       "title": "账户权限管理",
@@ -756,7 +764,7 @@
       "html_url": "https://tronprotocol.github.io/documentation-zh/developers/java-tron/",
       "markdown_url": "https://raw.githubusercontent.com/tronprotocol/documentation-zh/master/docs/developers/java-tron.md",
       "source_path": "docs/developers/java-tron.md",
-      "last_modified": "2026-09-24T21:37:29+08:00"
+      "last_modified": "2026-12-24T17:42:34+08:00"
     },
     {
       "title": "在 IntelliJ IDEA 中配置 java-tron 开发环境",
@@ -772,7 +780,7 @@
       "html_url": "https://tronprotocol.github.io/documentation-zh/developers/demo/",
       "markdown_url": "https://raw.githubusercontent.com/tronprotocol/documentation-zh/master/docs/developers/demo.md",
       "source_path": "docs/developers/demo.md",
-      "last_modified": "2026-09-17T17:36:27+08:00"
+      "last_modified": "2026-12-24T17:42:34+08:00"
     },
     {
       "title": "java-tron CI 工作流",
@@ -780,7 +788,7 @@
       "html_url": "https://tronprotocol.github.io/documentation-zh/developers/workflows/",
       "markdown_url": "https://raw.githubusercontent.com/tronprotocol/documentation-zh/master/docs/developers/workflows.md",
       "source_path": "docs/developers/workflows.md",
-      "last_modified": "2026-09-30T13:32:21+08:00"
+      "last_modified": "2026-12-24T17:42:34+08:00"
     },
     {
       "title": "Issue 规范与指南",
@@ -820,7 +828,7 @@
       "html_url": "https://tronprotocol.github.io/documentation-zh/developers/code-structure/",
       "markdown_url": "https://raw.githubusercontent.com/tronprotocol/documentation-zh/master/docs/developers/code-structure.md",
       "source_path": "docs/developers/code-structure.md",
-      "last_modified": "2026-08-24T21:52:59+08:00"
+      "last_modified": "2026-12-24T17:42:34+08:00"
     },
     {
       "title": "ChainBase 深入解析",
@@ -828,7 +836,7 @@
       "html_url": "https://tronprotocol.github.io/documentation-zh/developers/chainbase/",
       "markdown_url": "https://raw.githubusercontent.com/tronprotocol/documentation-zh/master/docs/developers/chainbase.md",
       "source_path": "docs/developers/chainbase.md",
-      "last_modified": "2026-06-26T16:05:02+08:00"
+      "last_modified": "2026-12-24T17:42:34+08:00"
     },
     {
       "title": "P2P 网络深入解析",
@@ -836,7 +844,7 @@
       "html_url": "https://tronprotocol.github.io/documentation-zh/developers/network/",
       "markdown_url": "https://raw.githubusercontent.com/tronprotocol/documentation-zh/master/docs/developers/network.md",
       "source_path": "docs/developers/network.md",
-      "last_modified": "2026-07-30T11:07:04+08:00"
+      "last_modified": "2026-12-24T17:42:34+08:00"
     },
     {
       "title": "使用 java-tron 构建 DApp",
@@ -852,7 +860,7 @@
       "html_url": "https://tronprotocol.github.io/documentation-zh/contracts/contract/",
       "markdown_url": "https://raw.githubusercontent.com/tronprotocol/documentation-zh/master/docs/contracts/contract.md",
       "source_path": "docs/contracts/contract.md",
-      "last_modified": "2026-12-02T12:25:47+08:00"
+      "last_modified": "2026-12-24T17:42:34+08:00"
     },
     {
       "title": "工具",
@@ -879,12 +887,12 @@
       "last_modified": "2026-12-01T17:49:44+08:00"
     },
     {
-      "title": "java-tron 发布包签名校验",
+      "title": "验证 java-tron 发布包签名",
       "section": "版本发布",
       "html_url": "https://tronprotocol.github.io/documentation-zh/releases/signature_verification/",
       "markdown_url": "https://raw.githubusercontent.com/tronprotocol/documentation-zh/master/docs/releases/signature_verification.md",
       "source_path": "docs/releases/signature_verification.md",
-      "last_modified": "2026-06-14T09:21:38+08:00"
+      "last_modified": "2026-12-26T21:52:40+08:00"
     },
     {
       "title": "java-tron 历史版本",

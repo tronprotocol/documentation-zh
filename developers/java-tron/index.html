@@ -371,6 +371,8 @@
       
         
       
+        
+      
     
     
       
@@ -537,6 +539,28 @@
   
   <span class="md-ellipsis">
     网络连接
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using_javatron/admin_rpc/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Admin JSON-RPC
     
   </span>
   
@@ -4200,7 +4224,7 @@
 <li>请求新功能  </li>
 <li>协作维护文档  </li>
 </ul>
-<p>如果您计划参与 <strong>java-tron</strong> 的开发，请遵循以下流程。</p>
+<p>如果您计划参与 <strong>java-tron</strong> 的开发，请遵循以下流程。有关开发和测试规范，请参阅 <a href="https://github.com/tronprotocol/java-tron/blob/master/AGENTS.md">AGENTS.md</a>。</p>
 <h2 id="_2">贡献流程概览<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
 <ol>
 <li><strong>Fork 仓库</strong><br />
@@ -4219,7 +4243,7 @@
 <li><strong>小修复</strong><br />
   可以直接发起 PR，但务必包含完整的描述。  </li>
 <li><strong>复杂改动</strong><br />
-  请先在 <a href="https://github.com/tronprotocol/tips">TIP 仓库</a> 提交 Issue，详细说明动机与实现方案。<br />
+  对于复杂的架构或逻辑改动，请先在 <a href="https://github.com/tronprotocol/tips">TIP 仓库</a> 提交 TRON 改进提案（TIP），详细说明动机与实现方案。
   参考 <a href="../tip-workflow/">TIP 规范</a>。</li>
 <li><strong>提前提交 PR</strong><br />
   我们鼓励开发者尽早提交 PR，即使功能尚未完成。这样其他开发者能及时获知相关 TIP 的开发已经启动。  </li>
@@ -4337,6 +4361,7 @@ git<span class="w"> </span>commit<span class="w"> </span>-m<span class="w"> </sp
 <li>PR 的目标分支应根据改动类型选择：常规 PR 应以 <code>develop</code> 为目标分支；<code>release_*</code> 分支中的缺陷修复 PR 应以相应的 <code>release_*</code> 分支为目标分支；发布后的紧急修复 PR 应以相应的 <code>hotfix/*</code> 分支为目标分支。</li>
 </ul>
 </blockquote>
+<p><a id="branch-naming-conventions"></a></p>
 <h2 id="_9">分支命名规范<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>
 <ol>
 <li><code>master</code> 和 <code>develop</code> 固定命名</li>
@@ -4432,7 +4457,7 @@ Closes #1234
     <span class="md-icon" title="最后更新">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年9月24日 13:37:29 UTC">2026年9月24日</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年12月24日 09:42:34 UTC">2026年12月24日</span>
   </span>
 
     
