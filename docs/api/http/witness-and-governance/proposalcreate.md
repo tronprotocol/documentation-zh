@@ -1,8 +1,8 @@
 # /wallet/proposalcreate
 
-创建链参数提案（仅 SR）。
+已注册的 SR 候选人可以发起修改链参数的提案。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/ProposalCreateServlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/ProposalCreateServlet.java`
 - Method：`POST`
 - Contract：`protocol.ProposalCreateContract`（`proposal_contract.proto`）
 
@@ -10,14 +10,16 @@
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
-| `owner_address` | string | 是 | SR 地址 |
+| `owner_address` | string | 是 | 已注册的 SR 候选人地址 |
 | `parameters` | array<{key, value}> | 是 | 提案参数项；`key` 为参数编号，`value` 为目标取值 |
-| `Permission_id` | int32 | 否 | 多签权限 ID |
+| `Permission_id` | int32 | 否 | 多签权限 ID。参见[通用约定](../index.md#common-conventions) |
 | `visible` | bool | 否 | 地址格式 |
 
 提案参数项的 `key` 使用链参数的数字编号，而 [`/wallet/getchainparameters`](getchainparameters.md) 响应中的 `key` 使用字符串参数名。例如，提案参数编号 `20` 对应查询响应中的 `getAllowMultiSign`。
 
-> 注意：servlet 通过 `JsonFormat` 解析 protobuf；`parameters` 须是数组形式 `[{"key":N,"value":V}]`，使用 map 形式 `{"<N>": V}` 时所有 key 都会被解析为 0 而触发参数 0 的范围校验。
+网络支持参数 `101`（`CLOSE_EXCHANGE`）后，每次提案只能将 `getCloseExchange` 提高一级（`0 → 1 → 2`）。同一提案可同时设置参数 `101` 和其他有效参数。如果 `getCloseExchange` 已为 `1` 或 `2`，新提案就不能再设置参数 `12`（`EXCHANGE_CREATE_FEE`）或 `98`（`ALLOW_HARDEN_EXCHANGE_CALCULATION`）。
+
+> 请将 `parameters` 作为数组提交，每个元素的格式为 `{"key": N, "value": V}`。如果使用 `{"20": 1}` 这样的映射，解析后该项的键和值均为 `0`，无法通过参数 `0` 的校验。
 
 示例（创建提案，将 20 号链参数 `getAllowMultiSign` 设为 1）：
 
@@ -74,11 +76,13 @@ curl --request POST \
 
 | 触发条件 | 响应 |
 |---|---|
-| 请求体超过 `node.http.maxMessageSize` | 通常由 `SizeLimitHandler` 返回 HTTP 413 `Payload Too Large` |
-| 请求体不是合法 JSON / 字段类型不符 | `{"Error": "class org.tron.json.JSONException : <解析器信息>"}` 或 `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <解码器信息>"}` |
-| `owner_address` 非法 | `{"Error": "class org.tron.core.exception.ContractValidateException : Invalid address"}` |
-| owner 账户不存在 | `{"Error": "... : Account[<address>] not exists"}` |
-| owner 不是 SR | `{"Error": "... : Witness[<address>] not exists"}` |
-| `parameters` 为空 | `{"Error": "... : This proposal has no parameter."}` |
-| 参数 key/value 非法（编号越界、取值超限、未达提案生效条件等） | `{"Error": "... : <ProposalUtil 校验信息>"}` |
-| 其他异常 | `{"Error": "<exceptionClass> : <message>"}` |
+| 请求体超过 [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413，或 HTTP 200 且响应体包含 `Error` 字段 |
+| JSON 请求体格式错误 | `{"Error": "INVALID JSON body"}` |
+| Protobuf 字段解码失败 | `{"Error": "<decoder message>"}` |
+| `Permission_id` 未通过 32 位整数校验 | `{"Error": "invalid Permission_id: expect a 32-bit integer"}` |
+| 解码后的 `owner_address` 无效 | `{"Error": "Invalid address"}` |
+| 发起账户不存在 | `{"Error": "Account[<address>] not exists"}` |
+| `owner_address` 未注册为 SR 候选人 | `{"Error": "Witness[<address>] not exists"}` |
+| `parameters` 为空 | `{"Error": "This proposal has no parameter."}` |
+| 其他参数无效或未满足前置条件 | `{"Error": "<validation message>"}` |
+| 服务器内部异常 | `{"Error": "internal server error"}` |

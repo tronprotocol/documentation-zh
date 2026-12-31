@@ -2,7 +2,7 @@
 
 构造未签名的智能合约交易并返回构造状态。当合约的链上 ABI 将函数标记为 `view` 或 `pure`，或将旧版 `constant` 标志设为 `true` 时，该接口会执行 constant call 并返回模拟结果。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/TriggerSmartContractServlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/TriggerSmartContractServlet.java`
 - Method：`POST`
 - Contract：`protocol.TriggerSmartContract`
 - Response：`api.TransactionExtention`
@@ -20,8 +20,10 @@
 | `token_id` | int64 | 否 | 调用带入 TRC-10 token id |
 | `call_token_value` | int64 | 否 | 调用带入 TRC-10 数量 |
 | `fee_limit` | int64 | 否 | 交易费用上限（sun）；省略时默认为 `0` |
-| `Permission_id` | int32 | 否 | 多签权限 ID |
+| `Permission_id` | int32 | 否 | 多签权限 ID。参见[通用约定](../index.md#common-conventions) |
 | `visible` | bool | 否 | 地址、文本字段格式（响应含 `result.message`，受 `visible` 影响） |
+
+请以 JSON 整数形式传入 `call_value`、`token_id` 和 `call_token_value`。`fee_limit` 也接受长度不超过 64 个字符且能精确转换为 `int64` 的数字字符串。
 
 示例：
 
@@ -49,7 +51,7 @@ curl --request POST \
 | 字段 | 类型 | 说明 |
 |---|---|---|
 | `transaction` | Transaction | 未签名交易 |
-| `txid` | string(hex) | 交易哈希 |
+| `transaction.txID` | string(hex) | 交易哈希 |
 | `constant_result` | repeated bytes(hex) | 仅当合约的链上 ABI 将函数标记为 `view` 或 `pure`，或将旧版 `constant` 标志设为 `true` 时填充；普通写交易不会进行模拟 |
 | `result` | Return | 结果状态 |
 | `energy_used` | int64 | 仅在 constant call 路径填充；普通写交易不返回 |
@@ -99,12 +101,15 @@ curl --request POST \
 
 ### 异常响应
 
-请求进入 servlet 后不会写出 `{"Error": ...}`。由 servlet 接管的异常会被 catch 后写入 `result.code`、`result.message`，HTTP 体仍是 `TransactionExtention`。
+Servlet 在 `TransactionExtention` 的 `result` 字段中返回错误。下表列出解码后的错误消息。`result.result` 为 `false` 时，节点会省略该字段。除非节点读取到 `visible=true`，否则 `result.message` 使用十六进制编码。
 
-在请求进入此 servlet 前，共享层仍可能返回不同结构：请求体超限时，`SizeLimitHandler` 通常返回 HTTP 413 `Payload Too Large`；非阻塞限流拒绝则返回 HTTP 200 和 `{"Error":"class java.lang.IllegalAccessException : lack of computing resources"}`。
+如果 Servlet 检测到请求体超限，响应中的 `result.code` 为 `OTHER_ERROR`。有关 HTTP 413 和限流响应的说明，请参见[请求限制](../index.md#request-limits)。
 
 | 触发条件 | `result.result` | `result.code` | `result.message` |
 |---|---|---|---|
+| JSON 请求体格式错误 | false | `OTHER_ERROR` | `class org.tron.core.exception.InvalidHttpParameterException : INVALID JSON body` |
+| `fee_limit` 字符串超过 64 个字符或无法精确转换为 `int64` | false | `OTHER_ERROR` | `class org.tron.core.exception.InvalidHttpParameterException : invalid key [fee_limit]: expect a 64-bit integer` |
+| `Permission_id` 未通过 32 位整数校验 | false | `OTHER_ERROR` | `class org.tron.core.exception.InvalidHttpParameterException : invalid Permission_id: expect a 32-bit integer` |
 | `owner_address` / `contract_address` 为空（`InvalidParameterException`） | false | `OTHER_ERROR` | `class java.security.InvalidParameterException : owner_address isn't set.` 等 |
 | `contract_address` 未指向已存在的智能合约 | false | `CONTRACT_VALIDATE_ERROR` | `No contract or not a valid smart contract` |
 | 其他（hex 解析、proto merge 等） | false | `OTHER_ERROR` | `<exceptionClass> : <message>`（`"` → `'`） |

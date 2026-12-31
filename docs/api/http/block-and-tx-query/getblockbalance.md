@@ -2,7 +2,7 @@
 
 返回区块的余额变动追踪，包含已记录 TRX 余额变动操作的交易。没有此类操作的交易会被省略；应按 `transaction_identifier` 匹配条目，而不是按其在区块交易列表中的位置匹配。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/GetBlockBalanceServlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/GetBlockBalanceServlet.java`
 - Method：`POST`
 - Request：`protocol.BlockBalanceTrace.BlockIdentifier`
 - Response：`protocol.BlockBalanceTrace`（`balance_contract.proto`）
@@ -72,17 +72,19 @@ curl --request POST \
 }
 ```
 
-节点上必须已记录目标区块的余额变动追踪。`storage.balance.history.lookup = true`（等价启动参数 `--history-balance-lookup`）用于开启追踪记录；读取已有记录不受当前开关设置影响。关闭记录后，之前的追踪记录仍可查询；开启或重新开启记录不会补齐缺失的历史。没有追踪记录时，返回下方所示的 `ItemNotFoundException`。
+节点必须已记录目标区块的余额变动。设置 `storage.balance.history.lookup = true`（等同于使用启动参数 `--history-balance-lookup`）即可开启余额变动追踪。查询已有记录不受当前设置影响，即使关闭追踪也能查询之前的记录。开启或重新开启追踪不会补齐缺失的历史记录。
 
 ### 异常响应
 
 | 触发条件 | 响应 |
 |---|---|
-| 请求体超过 `node.http.maxMessageSize` | 通常由 `SizeLimitHandler` 返回 HTTP 413 `Payload Too Large` |
-| 请求体不是合法 JSON / 字段类型不符 | `{"Error": "class org.tron.json.JSONException : <解析器信息>"}` 或 `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <解码器信息>"}` |
-| `BlockIdentifier` 缺失 | `{"Error": "class java.lang.IllegalArgumentException : block_identifier null"}` |
-| `number < 0` | `{"Error": "class java.lang.IllegalArgumentException : block_identifier number less than 0"}` |
-| `hash` 长度不为 32 字节 | `{"Error": "class java.lang.IllegalArgumentException : block_identifier hash length not equals 32"}` |
-| `number` 与 `hash` 不匹配 | `{"Error": "class java.lang.IllegalArgumentException : number and hash do not match"}` |
-| 区块未追踪余额或不存在 | `{"Error": "class org.tron.core.exception.ItemNotFoundException : This block does not exist"}` |
-| 其他异常 | `{"Error": "<exceptionClass> : <message>"}` |
+| 请求体超过 [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413，或 HTTP 200 且响应体包含 `Error` 字段 |
+| JSON 请求体格式错误 | `{"Error": "INVALID JSON body"}` |
+| URL 编码的表单格式错误 | `{"Error": "INVALID form body"}` |
+| Protobuf 字段解码失败 | `{"Error": "<decoder message>"}` |
+| `number < 0` | `{"Error": "block_identifier number less than 0"}` |
+| `hash` 缺失或解码后的哈希长度不为 32 字节 | `{"Error": "block_identifier hash length not equals 32"}` |
+| 区块索引中找不到该区块高度 | `{"Error": "number: <number> is not found!"}` |
+| `number` 与 `hash` 不匹配 | `{"Error": "number and hash do not match"}` |
+| 该区块没有余额变动追踪记录 | `{"Error": "This block does not exist"}` |
+| 服务器内部异常 | `{"Error": "internal server error"}` |

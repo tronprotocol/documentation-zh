@@ -1,8 +1,8 @@
 # /wallet/updateBrokerage
 
-SR 修改分红比例（佣金）。
+已注册的 SR 候选人可以修改自己的奖励分成比例（佣金）。新的佣金比例从下一个维护周期开始生效。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/UpdateBrokerageServlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/UpdateBrokerageServlet.java`
 - Method：`POST`
 - Contract：`protocol.UpdateBrokerageContract`（`storage_contract.proto`）
 
@@ -10,9 +10,9 @@ SR 修改分红比例（佣金）。
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
-| `owner_address` | string | 是 | SR 地址 |
+| `owner_address` | string | 是 | 已注册的 SR 候选人地址 |
 | `brokerage` | int32 | 否 | 新佣金百分比 0–100；省略时默认为合法值 `0` |
-| `Permission_id` | int32 | 否 | 多签权限 ID |
+| `Permission_id` | int32 | 否 | 多签权限 ID。参见[通用约定](../index.md#common-conventions) |
 | `visible` | bool | 否 | 地址格式 |
 
 示例：
@@ -66,11 +66,14 @@ curl --request POST \
 
 | 触发条件 | 响应 |
 |---|---|
-| 请求体超过 `node.http.maxMessageSize` | 通常由 `SizeLimitHandler` 返回 HTTP 413 `Payload Too Large` |
-| 请求体不是合法 JSON / 字段类型不符 | `{"Error": "class org.tron.json.JSONException : <解析器信息>"}` 或 `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <解码器信息>"}` |
-| 链未启用 ChangeDelegation 提案 | `{"Error": "class org.tron.core.exception.ContractValidateException : contract type error, unexpected type [UpdateBrokerageContract]"}` |
-| `owner_address` 非法 | `{"Error": "... : Invalid ownerAddress"}` |
-| `brokerage` 不在 [0, 100] | `{"Error": "... : Invalid brokerage"}` |
-| 该地址不是 SR | `{"Error": "... : Not existed witness:<address hex>"}` |
-| owner 账户不存在 | `{"Error": "... : Account does not exist"}` |
-| 其他异常 | `{"Error": "<exceptionClass> : <message>"}` |
+| 请求体超过 [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413，或 HTTP 200 且响应体包含 `Error` 字段 |
+| JSON 请求体格式错误 | `{"Error": "INVALID JSON body"}` |
+| URL 编码的表单格式错误 | `{"Error": "INVALID form body"}` |
+| Protobuf 字段解码失败 | `{"Error": "<decoder message>"}` |
+| `Permission_id` 未通过 32 位整数校验 | `{"Error": "invalid Permission_id: expect a 32-bit integer"}` |
+| 链上未启用 ChangeDelegation 提案 | `{"Error": "contract type error, unexpected type [UpdateBrokerageContract]"}` |
+| 解码后的 `owner_address` 无效 | `{"Error": "Invalid ownerAddress"}` |
+| `brokerage` 不在 [0, 100] 范围内 | `{"Error": "Invalid brokerage"}` |
+| `owner_address` 未注册为 SR 候选人 | `{"Error": "Not existed witness:<address hex>"}` |
+| 存在该 SR 候选人的记录，但对应的账户不存在 | `{"Error": "Account does not exist"}` |
+| 服务器内部异常 | `{"Error": "internal server error"}` |

@@ -31,4 +31,4 @@ curl -X POST https://nile.trongrid.io/jsonrpc \
 
 ### 异常响应
 
-同 [`eth_chainId`](eth_chainId.md)：如果无法加载创世块，jsonrpc4j 会返回未处理异常的 fallback 错误码 `-32001`；`error.message` 是底层异常的 message，而不是固定字符串 `JsonRpcInternalException`。
+与 [`eth_chainId`](eth_chainId.md) 一样，无法加载创世区块时，本方法返回错误码 `-32001`，错误消息固定为 `Chain identity unavailable`，`error.data` 为字符串 `"{}"`。

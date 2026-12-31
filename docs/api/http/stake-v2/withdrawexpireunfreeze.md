@@ -2,7 +2,7 @@
 
 提取已到期的解冻 TRX 到余额（Stake 2.0）。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/WithdrawExpireUnfreezeServlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/WithdrawExpireUnfreezeServlet.java`
 - Method：`POST`
 - Contract：`protocol.WithdrawExpireUnfreezeContract`
 
@@ -11,7 +11,7 @@
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
 | `owner_address` | string | 是 | 账户地址 |
-| `Permission_id` | int32 | 否 | 多签权限 ID |
+| `Permission_id` | int32 | 否 | 多签权限 ID。参见[通用约定](../index.md#common-conventions) |
 | `visible` | bool | 否 | 地址格式 |
 
 示例：
@@ -30,10 +30,10 @@ curl --request POST \
 
 ## 响应
 
-构造前校验账户是否存在到期解冻条目。示例账户无可提取条目，Nile 实抓返回：
+如果账户没有已到期且可提取的 TRX，节点会返回以下错误。
 
 ```json
-{"Error": "class org.tron.core.exception.ContractValidateException : no unFreeze balance to withdraw "}
+{"Error": "no unFreeze balance to withdraw "}
 ```
 
 校验通过时返回未签名 `protocol.Transaction`，结构示意（`txID` / `ref_block_*` / `expiration` / `timestamp` / `raw_data_hex` 含义同 [`/wallet/createtransaction`](../tx-build-and-broadcast/createtransaction.md)）：
@@ -67,11 +67,13 @@ curl --request POST \
 
 | 触发条件 | 响应 |
 |---|---|
-| 请求体超过 `node.http.maxMessageSize` | 通常由 `SizeLimitHandler` 返回 HTTP 413 `Payload Too Large` |
-| 请求体不是合法 JSON / 字段类型不符 | `{"Error": "class org.tron.json.JSONException : <解析器信息>"}` 或 `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <解码器信息>"}` |
-| 提案 #70 `UNFREEZE_DELAY_DAYS` 未激活 | `{"Error": "class org.tron.core.exception.ContractValidateException : Not support WithdrawExpireUnfreeze transaction, need to be opened by the committee"}` |
-| `owner_address` 非法 | `{"Error": "... : Invalid address"}` |
-| owner 账户不存在 | `{"Error": "... : Account[<address>] not exists"}` |
-| 没有到期可提取的解冻余额 | `{"Error": "... : no unFreeze balance to withdraw "}` |
-| 余额累加溢出 | `{"Error": "... : <ArithmeticException 信息>"}` |
-| 其他异常 | `{"Error": "<exceptionClass> : <message>"}` |
+| 请求体超过 [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413，或 HTTP 200 且响应体包含 `Error` 字段 |
+| JSON 请求体格式错误 | `{"Error": "INVALID JSON body"}` |
+| Protobuf 字段解码失败 | `{"Error": "<decoder message>"}` |
+| `Permission_id` 未通过 32 位整数校验 | `{"Error": "invalid Permission_id: expect a 32-bit integer"}` |
+| 链参数 #70（`UNFREEZE_DELAY_DAYS`）小于或等于 `0` | `{"Error": "Not support WithdrawExpireUnfreeze transaction, need to be opened by the committee"}` |
+| 解码后的 `owner_address` 无效 | `{"Error": "Invalid address"}` |
+| 发起账户不存在 | `{"Error": "Account[<address>] not exists"}` |
+| 没有已到期且可提取的解冻余额 | `{"Error": "no unFreeze balance to withdraw "}` |
+| 累加余额时溢出 | `{"Error": "<overflow message>"}` |
+| 服务器内部异常 | `{"Error": "internal server error"}` |

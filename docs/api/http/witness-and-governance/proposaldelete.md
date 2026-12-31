@@ -2,7 +2,7 @@
 
 撤销自己创建的提案（仅提案发起人）。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/ProposalDeleteServlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/ProposalDeleteServlet.java`
 - Method：`POST`
 - Contract：`protocol.ProposalDeleteContract`
 
@@ -12,7 +12,7 @@
 |---|---|---|---|
 | `owner_address` | string | 是 | 提案发起人地址 |
 | `proposal_id` | int64 | 是 | 提案 ID |
-| `Permission_id` | int32 | 否 | 多签权限 ID |
+| `Permission_id` | int32 | 否 | 多签权限 ID。参见[通用约定](../index.md#common-conventions) |
 | `visible` | bool | 否 | 地址格式 |
 
 示例：
@@ -32,13 +32,13 @@ curl --request POST \
 
 ## 响应
 
-构造前会校验调用者必须是该提案的发起人且提案未过期 / 未被取消，因此真实调用须使用 `/wallet/listproposals` 中 `state=PENDING` 且 `proposer_address` 等于 `owner_address` 的提案。示例账户不是 `proposal_id=1` 的发起人，Nile 实抓返回：
+在 [`/wallet/listproposals`](listproposals.md) 的响应中，省略 `state` 表示状态为 `PENDING`。请选择尚未过期、处于待表决状态且 `proposer_address` 与 `owner_address` 一致的提案。如果示例账户不是提案发起人，节点会返回以下错误。
 
 ```json
-{"Error": "class org.tron.core.exception.ContractValidateException : Proposal[1] is not proposed by 419c7c7049d26108be0dcb5f78479c6ff27ba101d1"}
+{"Error": "Proposal[1] is not proposed by 419c7c7049d26108be0dcb5f78479c6ff27ba101d1"}
 ```
 
-校验通过时返回未签名 `protocol.Transaction`，结构示意（`txID` / `ref_block_*` / `expiration` / `timestamp` / `raw_data_hex` 含义同 [`/wallet/createtransaction`](../tx-build-and-broadcast/createtransaction.md)）：
+在提案 `1` 处于待表决状态时，发起人撤销该提案的未签名 `protocol.Transaction` 示例如下（`txID` / `ref_block_*` / `expiration` / `timestamp` / `raw_data_hex` 的含义同 [`/wallet/createtransaction`](../tx-build-and-broadcast/createtransaction.md)）。
 
 ```json
 {
@@ -49,7 +49,7 @@ curl --request POST \
       {
         "parameter": {
           "value": {
-            "owner_address": "419c7c7049d26108be0dcb5f78479c6ff27ba101d1",
+            "owner_address": "41217179d498883cdbda5699402905d1feb258796c",
             "proposal_id":   1
           },
           "type_url": "type.googleapis.com/protocol.ProposalDeleteContract"
@@ -70,13 +70,14 @@ curl --request POST \
 
 | 触发条件 | 响应 |
 |---|---|
-| 请求体超过 `node.http.maxMessageSize` | 通常由 `SizeLimitHandler` 返回 HTTP 413 `Payload Too Large` |
-| 请求体不是合法 JSON / 字段类型不符 | `{"Error": "class org.tron.json.JSONException : <解析器信息>"}` 或 `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <解码器信息>"}` |
-| `owner_address` 非法 | `{"Error": "class org.tron.core.exception.ContractValidateException : Invalid address"}` |
-| owner 账户不存在 | `{"Error": "... : Account[<address>] not exists"}` |
-| `proposal_id` > 最新提案编号 | `{"Error": "... : Proposal[<id>] not exists"}` |
-| 提案 ID 在存储中找不到 | `{"Error": "... : Proposal[<id>] not exists"}` |
-| 调用者不是该提案的发起人 | `{"Error": "... : Proposal[<id>] is not proposed by <address>"}` |
-| 提案已过期 | `{"Error": "... : Proposal[<id>] expired"}` |
-| 提案已被取消 | `{"Error": "... : Proposal[<id>] canceled"}` |
-| 其他异常 | `{"Error": "<exceptionClass> : <message>"}` |
+| 请求体超过 [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413，或 HTTP 200 且响应体包含 `Error` 字段 |
+| JSON 请求体格式错误 | `{"Error": "INVALID JSON body"}` |
+| Protobuf 字段解码失败 | `{"Error": "<decoder message>"}` |
+| `Permission_id` 未通过 32 位整数校验 | `{"Error": "invalid Permission_id: expect a 32-bit integer"}` |
+| 解码后的 `owner_address` 无效 | `{"Error": "Invalid address"}` |
+| 发起账户不存在 | `{"Error": "Account[<address>] not exists"}` |
+| 提案 ID 超过最新提案 ID，或数据库中没有对应的提案 | `{"Error": "Proposal[<id>] not exists"}` |
+| `owner_address` 与提案的 `proposer_address` 不一致 | `{"Error": "Proposal[<id>] is not proposed by <address>"}` |
+| 提案已过期 | `{"Error": "Proposal[<id>] expired"}` |
+| 提案已撤销 | `{"Error": "Proposal[<id>] canceled"}` |
+| 服务器内部异常 | `{"Error": "internal server error"}` |

@@ -2,7 +2,7 @@
 
 列出节点已发现的对等节点。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/ListNodesServlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/ListNodesServlet.java`
 - Method：`GET` / `POST`
 - 别名路径：`/net/listnodes`
 - Response：`api.NodeList`
@@ -63,5 +63,5 @@ curl --request POST \
 
 | 方法 | 触发条件 | 响应 |
 |---|---|---|
-| GET / POST | 请求体超过 `node.http.maxMessageSize` | 通常由 `SizeLimitHandler` 返回 HTTP 413 `Payload Too Large` |
-| GET / POST | 节点内部异常（拉取节点列表或序列化失败） | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | 请求体超过 [`node.http.maxMessageSize`](../index.md#request-limits) | 由公共处理程序返回 HTTP 413 |
+| GET / POST | 服务器内部异常 | `{"Error": "internal server error"}` |

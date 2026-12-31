@@ -21,6 +21,8 @@ curl -X POST https://nile.trongrid.io/jsonrpc \
 
 交易数的 hex 编码。块不存在时返回 `null`。
 
+在轻节点上，[`earliest` 对应的高度取决于回执存储情况](../index.md#historical-queries)。要查询创世区块的交易数，请使用 `0x0`。
+
 下例为上面 curl 调用 Nile testnet 抓回的真实响应（块 `0x3fe1ca0` 共 4 笔交易）：
 
 ```json
@@ -33,3 +35,4 @@ curl -X POST https://nile.trongrid.io/jsonrpc \
 |---|---|---|
 | `params[0]` 是 `pending` 或 `safe` | `-32602` | `TAG pending not supported` 或 `TAG safe not supported` |
 | `params[0]` 既不是合法的非负 hex/十进制高度，也不是合法 tag | `-32602` | `invalid block number` |
+| 请求的区块高度大于零，但低于轻节点保留的最早非创世区块的高度 | `4444` | `Pruned history unavailable` |

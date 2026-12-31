@@ -2,7 +2,7 @@
 
 参与 TRC-10 募集（用 TRX 购买）。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/ParticipateAssetIssueServlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/ParticipateAssetIssueServlet.java`
 - Method：`POST`
 - Contract：`protocol.ParticipateAssetIssueContract`（`asset_issue_contract.proto`）
 
@@ -11,10 +11,10 @@
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
 | `owner_address` | string | 是 | 购买方 |
-| `to_address` | string | 是 | token 发行方地址 |
-| `asset_name` | string | 是 | token ID（自 `ALLOW_SAME_TOKEN_NAME` 提案生效后是字符串形式的 token id，如 `1000001`，hex UTF-8 编码） |
+| `to_address` | string | 是 | 代币发行方地址 |
+| `asset_name` | string | 是 | 代币 ID（自 `ALLOW_SAME_TOKEN_NAME` 提案生效后是字符串形式的代币 ID，如 `1000001`，hex UTF-8 编码） |
 | `amount` | int64 | 是 | 支付的 TRX，sun |
-| `Permission_id` | int32 | 否 | 多签权限 ID |
+| `Permission_id` | int32 | 否 | 多签权限 ID。参见[通用约定](../index.md#common-conventions) |
 | `visible` | bool | 否 | 地址、文本字段格式 |
 
 约束：必须在 `[start_time, end_time)` 期间内；获得的代币数量为 `floor(amount * num / trx_num)`，单位为代币最小单位，`amount` 和 `trx_num` 的单位均为 sun。非零余数会被舍弃，但仍需支付全部 `amount`；向下取整后的代币数量为零或乘法结果超出 int64 范围时，购买失败。
@@ -40,7 +40,7 @@ curl --request POST \
 
 返回未签名 `protocol.Transaction`。
 
-响应示例（`asset_name` `31303035343136` 解码为 token id `1005416`；`txID`、`ref_block_*`、`expiration`、`timestamp`、`raw_data_hex` 因构造时机而异）：
+响应示例（`asset_name` `31303035343136` 解码为代币 ID `1005416`；`txID`、`ref_block_*`、`expiration`、`timestamp`、`raw_data_hex` 因构造时机而异）：
 
 ```json
 {
@@ -74,19 +74,21 @@ curl --request POST \
 
 | 触发条件 | 响应 |
 |---|---|
-| 请求体超过 `node.http.maxMessageSize` | 通常由 `SizeLimitHandler` 返回 HTTP 413 `Payload Too Large` |
-| 请求体不是合法 JSON / 字段类型不符 | `{"Error": "class org.tron.json.JSONException : <解析器信息>"}` 或 `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <解码器信息>"}` |
-| `owner_address` 非法 | `{"Error": "class org.tron.core.exception.ContractValidateException : Invalid ownerAddress"}` |
-| `to_address` 非法 | `{"Error": "... : Invalid toAddress"}` |
-| `amount <= 0` | `{"Error": "... : Amount must greater than 0!"}` |
-| owner == to | `{"Error": "... : Cannot participate asset Issue yourself !"}` |
-| owner 账户不存在 | `{"Error": "... : Account does not exist!"}` |
-| owner 余额不足支付 amount + fee | `{"Error": "... : No enough balance !"}` |
-| 指定 token 不存在 | `{"Error": "... : No asset named <name>"}` |
-| `to_address` 不是该 token 的发行方 | `{"Error": "... : The asset is not issued by <toAddress hex>"}` |
-| 不在募集时段内 | `{"Error": "... : No longer valid period!"}` |
-| `floor(amount * num / trx_num) <= 0` | `{"Error": "... : Can not process the exchange!"}` |
-| `amount * num` 超出 int64 范围 | `{"Error": "class org.tron.core.exception.ContractValidateException : long overflow"}` |
-| `to_address` 账户不存在 | `{"Error": "... : To account does not exist!"}` |
-| 募集方剩余可分发余额不足 | `{"Error": "... : Asset balance is not enough !"}` |
-| 其他异常 | `{"Error": "<exceptionClass> : <message>"}` |
+| 请求体超过 [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413，或 HTTP 200 且响应体包含 `Error` 字段 |
+| JSON 请求体格式错误 | `{"Error": "INVALID JSON body"}` |
+| Protobuf 字段解码失败 | `{"Error": "<decoder message>"}` |
+| `Permission_id` 未通过 32 位整数校验 | `{"Error": "invalid Permission_id: expect a 32-bit integer"}` |
+| `owner_address` 非法 | `{"Error": "Invalid ownerAddress"}` |
+| `to_address` 非法 | `{"Error": "Invalid toAddress"}` |
+| `amount <= 0` | `{"Error": "Amount must greater than 0!"}` |
+| owner == to | `{"Error": "Cannot participate asset Issue yourself !"}` |
+| 发起账户不存在 | `{"Error": "Account does not exist!"}` |
+| 发起账户余额不足以支付 `amount + fee` | `{"Error": "No enough balance !"}` |
+| 指定的代币不存在 | `{"Error": "No asset named <name>"}` |
+| `to_address` 不是该代币的发行方 | `{"Error": "The asset is not issued by <toAddress hex>"}` |
+| 不在募集时段内 | `{"Error": "No longer valid period!"}` |
+| `floor(amount * num / trx_num) <= 0` | `{"Error": "Can not process the exchange!"}` |
+| `amount * num` 的计算结果超出 `int64` 范围 | `{"Error": "long overflow"}` |
+| `to_address` 账户不存在 | `{"Error": "To account does not exist!"}` |
+| 募集方剩余可分发余额不足 | `{"Error": "Asset balance is not enough !"}` |
+| 服务器内部异常 | `{"Error": "internal server error"}` |

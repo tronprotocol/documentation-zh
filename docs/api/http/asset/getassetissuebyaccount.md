@@ -2,13 +2,13 @@
 
 查询某账户作为发行方发行的所有 TRC-10。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/GetAssetIssueByAccountServlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/GetAssetIssueByAccountServlet.java`
 - Method：`GET` / `POST`
 - Response：`api.AssetIssueList`
 
 ## 请求参数
 
-GET 从 URL 查询参数读取以下字段；POST 从 JSON 请求体读取。
+GET 从 URL 查询参数读取以下字段。POST 接受 JSON 请求体或 `application/x-www-form-urlencoded` 表单。
 
 | 字段 | 方法 | 类型 | 必填 | 说明 |
 |---|---|---|---|---|
@@ -69,8 +69,13 @@ curl --request POST \
 
 | 方法 | 触发条件 | 响应 |
 |---|---|---|
-| GET / POST | 请求体超过 `node.http.maxMessageSize` | 通常由 `SizeLimitHandler` 返回 HTTP 413 `Payload Too Large` |
-| GET / POST | `address` 不是合法 base58check（`visible=true`） | GET：长度为 34 个字符且含非 base58 字符时，返回 `{"Error": "class java.lang.IllegalArgumentException : <详情>"}`；空值、长度不为 34、地址前缀非法或校验和错误时，`Util.getHexAddress` 返回空字符串，查询不到记录并返回 `{}`。POST（通过 `JsonFormat.merge`）：非法字符、长度不正确或校验和错误均返回 `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <pos>: invalid address for field: protocol.Account.address"}` |
-| GET / POST | `address` 不是合法 hex（`visible=false`） | `{"Error": "class org.bouncycastle.util.encoders.DecoderException : <message>"}`（GET）；`{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <message>"}`（POST） |
-| POST | 请求体不是合法 JSON / 字段类型不符（POST） | `{"Error": "class org.tron.json.JSONException : <解析器信息>"}` 或 `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <解码器信息>"}` |
-| GET / POST | 其他异常 | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | 请求体超过 [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413，或 HTTP 200 且响应体包含 `Error` 字段 |
+| GET | `address` 无法按十六进制解码（`visible=false`） | `{"Error": "internal server error"}` |
+| GET | 长度为 34 个字符的 `address` 含有非法 Base58 字符（`visible=true`） | `{"Error": "INVALID address"}` |
+| GET | `address` 的长度、前缀或校验和不正确（`visible=true`） | `{}` |
+| POST | `address` 无法按十六进制解码（`visible=false`） | `{"Error": "<line>:<column>: INVALID hex String"}` |
+| POST | `address` 不是有效的 Base58Check 地址（`visible=true`），原因可能是含有非法字符，或长度、前缀、校验和不正确 | `{"Error": "<line>:<column>: invalid address for field: protocol.Account.address"}` |
+| POST | JSON 请求体格式错误 | `{"Error": "INVALID JSON body"}` |
+| POST | URL 编码的表单格式错误 | `{"Error": "INVALID form body"}` |
+| POST | Protobuf 字段解码失败 | `{"Error": "<decoder message>"}` |
+| GET / POST | 服务器内部异常 | `{"Error": "internal server error"}` |

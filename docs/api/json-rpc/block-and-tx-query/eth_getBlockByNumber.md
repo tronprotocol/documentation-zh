@@ -17,7 +17,7 @@ tag 含义：
 | tag | 解析 |
 |---|---|
 | `latest` | 最新块（FullNode 端口） / 最新固化块（Solidity） |
-| `earliest` | 0 号块（创世块） |
+| `earliest` | 在 FullNode 上指创世区块。在轻节点上，[`earliest` 对应的高度取决于回执存储情况](../index.md#historical-queries)。要明确指定创世区块，请使用 `0x0`。 |
 | `finalized` | 最新固化块 |
 
 ```bash
@@ -79,3 +79,5 @@ curl -X POST https://nile.trongrid.io/jsonrpc \
 |---|---|---|
 | `params[0]` 是 `pending` 或 `safe` | `-32602` | `TAG pending not supported` 或 `TAG safe not supported` |
 | `params[0]` 既不是合法的非负 hex/十进制高度，也不是合法 tag | `-32602` | `invalid block number` |
+| `params[0]` 有效，且 `params[1]`（`fullTransactionObjects`）为 `null` | `-32602` | `invalid params` |
+| 请求的区块高度大于零，但低于轻节点保留的最早非创世区块的高度 | `4444` | `Pruned history unavailable` |

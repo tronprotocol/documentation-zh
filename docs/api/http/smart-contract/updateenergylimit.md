@@ -2,7 +2,7 @@
 
 修改合约 `origin_energy_limit`（仅部署者）。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/UpdateEnergyLimitServlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/UpdateEnergyLimitServlet.java`
 - Method：`POST`
 - Contract：`protocol.UpdateEnergyLimitContract`
 
@@ -13,7 +13,7 @@
 | `owner_address` | string | 是 | 部署者地址 |
 | `contract_address` | string | 是 | 合约地址 |
 | `origin_energy_limit` | int64 | 是 | 部署者承担能量上限 |
-| `Permission_id` | int32 | 否 | 多签权限 ID |
+| `Permission_id` | int32 | 否 | 多签权限 ID。参见[通用约定](../index.md#common-conventions) |
 | `visible` | bool | 否 | 地址格式 |
 
 示例：
@@ -34,10 +34,10 @@ curl --request POST \
 
 ## 响应
 
-构造前会校验 `owner_address` 必须是合约部署者。示例 `owner_address` 不是 TetherToken 部署者，Nile 实抓返回：
+示例中的 `owner_address` 与合约的 `origin_address`（部署者地址）不一致。
 
 ```json
-{"Error": "class org.tron.core.exception.ContractValidateException : Account[41dd791d6b49e190062d650e6a23c575510d35f2f9] is not the owner of the contract"}
+{"Error": "Account[41dd791d6b49e190062d650e6a23c575510d35f2f9] is not the owner of the contract"}
 ```
 
 校验通过时返回未签名 `protocol.Transaction`，结构示意（`txID` / `ref_block_*` / `expiration` / `timestamp` / `raw_data_hex` 含义同 [`/wallet/createtransaction`](../tx-build-and-broadcast/createtransaction.md)）：
@@ -51,7 +51,7 @@ curl --request POST \
       {
         "parameter": {
           "value": {
-              "owner_address":       "41dd791d6b49e190062d650e6a23c575510d35f2f9",
+              "owner_address":       "4165fa68800fff5a10346d1a3aa1fb2ce92f2e2971",
               "contract_address":    "41eca9bc828a3005b9a3b909f2cc5c2a54794de05f",
               "origin_energy_limit": 10000000
           },
@@ -73,12 +73,15 @@ curl --request POST \
 
 | 触发条件 | 响应 |
 |---|---|
-| 请求体超过 `node.http.maxMessageSize` | 通常由 `SizeLimitHandler` 返回 HTTP 413 `Payload Too Large` |
-| 请求体不是合法 JSON / 字段类型不符 | `{"Error": "class org.tron.json.JSONException : <解析器信息>"}` 或 `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <解码器信息>"}` |
-| 最新区块高度低于配置的 ENERGY_LIMIT 激活高度（`enery.limit.block.num`） | `{"Error": "class org.tron.core.exception.ContractValidateException : contract type error, unexpected type [UpdateEnergyLimitContract]"}` |
-| `owner_address` 非法 | `{"Error": "... : Invalid address"}` |
-| owner 账户不存在 | `{"Error": "... : Account[<address>] does not exist"}` |
-| `origin_energy_limit <= 0` | `{"Error": "... : origin energy limit must be > 0"}` |
-| 合约地址不存在 | `{"Error": "... : Contract does not exist"}` |
-| owner 不是合约部署者 | `{"Error": "... : Account[<address>] is not the owner of the contract"}` |
-| 其他异常 | `{"Error": "<exceptionClass> : <message>"}` |
+| 请求体超过 [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413，或 HTTP 200 且响应体包含 `Error` 字段 |
+| JSON 请求体格式错误 | `{"Error": "INVALID JSON body"}` |
+| URL 编码的表单格式错误 | `{"Error": "INVALID form body"}` |
+| Protobuf 字段解码失败 | `{"Error": "<decoder message>"}` |
+| `Permission_id` 未通过 32 位整数校验 | `{"Error": "invalid Permission_id: expect a 32-bit integer"}` |
+| 最新区块高度低于配置的 ENERGY_LIMIT 生效高度（`enery.limit.block.num`） | `{"Error": "contract type error, unexpected type [UpdateEnergyLimitContract]"}` |
+| 解码后的 `owner_address` 无效 | `{"Error": "Invalid address"}` |
+| 发起账户不存在 | `{"Error": "Account[<address>] does not exist"}` |
+| `origin_energy_limit <= 0` | `{"Error": "origin energy limit must be > 0"}` |
+| 合约地址不存在 | `{"Error": "Contract does not exist"}` |
+| 发起账户不是合约部署者 | `{"Error": "Account[<address>] is not the owner of the contract"}` |
+| 服务器内部异常 | `{"Error": "internal server error"}` |

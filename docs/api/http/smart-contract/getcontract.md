@@ -2,13 +2,13 @@
 
 按合约地址获取合约元信息。返回 `SmartContract` 本体（含 deploy 时的 `bytecode`），但**不含运行时码 `runtimecode` 与 `contract_state`**。如需运行时信息，请用 [`/wallet/getcontractinfo`](getcontractinfo.md)。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/GetContractServlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/GetContractServlet.java`
 - Method：`GET` / `POST`
 - Response：`protocol.SmartContract`（`smart_contract.proto`）
 
 ## 请求参数
 
-GET 从 URL 查询参数读取以下字段；POST 从 JSON 请求体读取。
+GET 从 URL 查询参数读取以下字段。POST 接受 JSON 请求体或 `application/x-www-form-urlencoded` 表单。
 
 | 字段 | 方法 | 类型 | 必填 | 说明 |
 |---|---|---|---|---|
@@ -77,8 +77,10 @@ curl --request POST \
 
 | 方法 | 触发条件 | 响应 |
 |---|---|---|
-| GET / POST | 请求体超过 `node.http.maxMessageSize` | 通常由 `SizeLimitHandler` 返回 HTTP 413 `Payload Too Large` |
-| GET / POST | `value` 不是合法 base58check（`visible=true`） | 仅当输入恰好为 34 个字符时，非 base58 字符才会抛出 `{"Error": "class java.lang.IllegalArgumentException : <详情>"}`。输入长度错误、校验和错误或解码后的地址无效时，`Util.getHexAddress` 返回空 hex 字符串，因此查询不到合约并返回 `{}` |
-| GET / POST | `value` 不是合法 hex（`visible=false`） | `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <详情>"}` |
-| POST | 请求体不是合法 JSON（POST） | `{"Error": "class org.tron.json.JSONException : <解析器信息>"}` |
-| GET / POST | 其他异常 | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | 请求体超过 [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413，或 HTTP 200 且响应体包含 `Error` 字段 |
+| GET / POST | `visible=true`，且长度为 34 个字符的 `value` 含有非法 Base58 字符 | `{"Error": "INVALID address"}` |
+| GET / POST | `visible=true`，且 `value` 长度不正确、校验和错误或解码后的地址无效 | `{}` |
+| GET / POST | `value` 无法按十六进制解码（`visible=false`） | `{"Error": "<line>:<column>: INVALID hex String"}` |
+| POST | JSON 请求体格式错误 | `{"Error": "INVALID JSON body"}` |
+| POST | URL 编码的表单格式错误 | `{"Error": "INVALID form body"}` |
+| GET / POST | 服务器内部异常 | `{"Error": "internal server error"}` |

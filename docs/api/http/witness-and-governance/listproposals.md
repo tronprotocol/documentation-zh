@@ -2,13 +2,13 @@
 
 获取所有提案列表。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/ListProposalsServlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/ListProposalsServlet.java`
 - Method：`GET` / `POST`
 - Response：`api.ProposalList`
 
 ## 请求参数
 
-GET 和 POST 都从 URL 查询参数读取以下字段；servlet 不解析 POST 请求体。
+GET 和 POST 均通过 URL 查询参数传递 `visible`。该接口不解析 JSON 请求体。
 
 | 字段 | 方法 | 类型 | 必填 | 说明 |
 |---|---|---|---|---|
@@ -26,9 +26,9 @@ curl --request POST \
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
-| `proposals` | repeated Proposal | 提案列表（结构同 [`/wallet/getproposalbyid`](getproposalbyid.md)） |
+| `proposals` | repeated Proposal | 按创建时间降序排列的提案列表（结构同 [`/wallet/getproposalbyid`](getproposalbyid.md)） |
 
-响应示例（Nile 当前共 20000+ 提案，仅截创世首项；`approvals` 在示例中省略）：
+响应示例（Nile，仅展示提案 `1` 及其中一条赞成记录）：
 
 ```json
 {
@@ -44,11 +44,9 @@ curl --request POST \
       "create_time": 1572596523000,
       "approvals": [
         "41217179d498883cdbda5699402905d1feb258796c"
-        /* ... 其余 SR */
       ],
       "state": "APPROVED"
     }
-    /* ... 其余提案 */
   ]
 }
 ```
@@ -57,5 +55,5 @@ curl --request POST \
 
 | 方法 | 触发条件 | 响应 |
 |---|---|---|
-| GET / POST | 请求体超过 `node.http.maxMessageSize` | 通常由 `SizeLimitHandler` 返回 HTTP 413 `Payload Too Large` |
-| GET / POST | 节点内部异常（读取 Proposal 存储失败） | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | 请求体超过 [`node.http.maxMessageSize`](../index.md#request-limits) | 由公共处理程序返回 HTTP 413 |
+| GET / POST | 服务器内部异常 | `{"Error": "internal server error"}` |

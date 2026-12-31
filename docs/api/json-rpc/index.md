@@ -15,20 +15,50 @@
 
 URL 路径恒为 `/jsonrpc`（见 `FullNodeJsonRpcHttpService.java`）。
 
+如需管理节点和对等连接，请参阅 [Admin JSON-RPC](../../using_javatron/admin_rpc.md)。管理方法使用独立的 HTTP 端点或 IPC。
+
 ## 协议约定
 
-- **传输**：仅 `POST`，请求体为 [JSON-RPC 2.0](https://www.jsonrpc.org/specification) 格式：`{"jsonrpc":"2.0","method":"...","params":[...],"id":1}`。
+每次调用 `POST /jsonrpc` 时，请发送一份 UTF-8 编码的 JSON 文档。请求体必须是单个 [JSON-RPC 2.0](https://www.jsonrpc.org/specification) 请求对象或由请求对象组成的非空数组。建议设置请求头 `Content-Type: application/json`。
+
+```json
+{"jsonrpc":"2.0","method":"eth_blockNumber","params":[],"id":1}
+```
+
+- **请求字段**：`jsonrpc` 必须为字符串 `"2.0"`，`method` 必须为非空字符串。如果提供了 `params` 且其值不为 `null`，则必须按方法的参数列表传入数组或对象。
+- **请求 ID**：使用字符串或 64 位有符号整数字面量。发送通知时省略 `id`。显式传入的 `null`、`1.0` 和 `1e0` 均为无效 ID。
 - **JSON 请求解析限制**：节点解析 JSON 请求时，最大嵌套深度为 20 层，token 数量上限为 100,000；超过限制的请求将解析失败。
-- **HTTP 状态码**：请求进入 `JsonRpcServlet` 后，JSON-RPC 业务错误以 HTTP 200 加响应体 `error` 字段返回。传输层失败仍可能返回非 200 状态码，例如请求体过大可能在 servlet 分发前被拒绝。
 - **数值编码**：响应中的 quantity 使用 `0x` 前缀十六进制字符串。区块查询 selector 还接受非负十进制高度，因为 `JsonRpcApiUtil.parseBlockNumber` 同时支持十进制和 `0x` 前缀输入。
 - **地址编码**：JSON-RPC 的状态查询、调用和交易构造接口只接受十六进制地址：20 字节 EVM 风格地址，或以 `41` 开头的 21 字节 Tron 地址；均可带或不带 `0x`。`JsonRpcApiUtil.addressCompatibleToByteArray` 不接受 base58check（`T...`）。日志过滤器使用 20 字节十六进制地址。
 - **调用数据字段**：`eth_call`、`eth_estimateGas` 和 `buildTransaction` 同时接受 `data` 与 `input`。`input` 使用更严格的 execution API hex 规则（必须带 `0x` 前缀、长度为偶数；空字符串表示空 bytes）。`data` 为兼容旧客户端保留较宽松解析。
 - **block tag**：常见的 `latest` / `earliest` / `pending` / `finalized` / `safe` 中，**只有少量方法支持**：
     - `eth_getBlockByNumber`、`eth_getBlockReceipts` 等区块查询方法接受 `latest` / `earliest` / `finalized`；`pending` 和 `safe` 显式不支持，会抛 `-32602 TAG pending not supported` 或 `-32602 TAG safe not supported`。
-    - `eth_getBalance` / `eth_getStorageAt` / `eth_getCode` / `eth_call` **只支持 `latest`**，传 `earliest` / `pending` / `finalized` / `safe` 抛 `-32602 TAG [earliest | pending | finalized | safe] not supported`，传具体高度抛 `-32602 QUANTITY not supported, just support TAG as latest`。
+    - 以字符串形式指定区块时，`eth_getBalance`、`eth_getStorageAt`、`eth_getCode` 和 `eth_call` **只支持 `latest`**。传入 `earliest`、`pending`、`finalized` 或 `safe` 会返回 `-32602 TAG [earliest | pending | finalized | safe] not supported`，传入具体高度会返回 `-32602 QUANTITY not supported, just support TAG as latest`。以对象形式指定区块时，[`eth_call`](smart-contract/eth_call.md) 会检查指定区块是否存在，调用仍基于最新状态执行。
     - `eth_newFilter` 不支持 `finalized`（抛 `-32602 invalid block range params`），也不支持 `pending` 和 `safe`（抛对应的 `TAG ... not supported`）。
 
+### 历史查询 { #historical-queries }
+
+对于支持 `earliest` 的方法，FullNode 将其解析为创世区块。在[轻节点（Lite FullNode）](../../using_javatron/litefullnode.md#json-rpc-history)上，`earliest` 对应的高度取决于 `storage.transHistory.switch` 的设置和启动时可用的数据。
+
+- `"on"`（默认值）时，取最早存有交易回执的区块高度。如果启动时回执数据库为空，则取启动时的头块高度加一。
+- `"off"` 时，取节点所保留区块中大于零的最小高度。
+
+在轻节点上，按高度查询已裁剪的区块会返回 `4444`（`Pruned history unavailable`）。如果所查区块的高度或查询范围的起始高度早于最早可用的回执高度，`eth_getBlockReceipts`、`eth_getLogs` 和 `eth_newFilter` 也会返回 `4444`。关闭回执存储后，无论是 FullNode 还是轻节点，即使先前已保存相应回执，这三个方法也可能返回 `4444`。
+
+要明确指定创世区块，请使用 `0x0`。仅查询创世区块时，节点跳过上述历史数据检查。
+
+### 批量请求 { #batch-requests }
+
+以下限制仅在相应配置值为正数时生效。
+
+- 如果批次中的请求数超过 `node.jsonrpc.maxBatchSize`，节点会拒绝整个批次并返回 `-32005`。
+- 如果合并后的响应大小超过 `node.jsonrpc.maxResponseSize`，节点会保留此前的响应，并对当前及后续带有 `id` 的有效请求返回 `-32003`。当前调用可能已经执行，节点会跳过剩余调用。
+
 ## 异常响应
+
+发生 JSON-RPC 错误时，节点通常返回 HTTP 200，响应体中包含 `error` 对象。请检查 `error.code` 和 `error.message`。`error.data` 为可选字段。请求体过大时，请求可能在到达 JSON-RPC 服务之前就被拒绝并返回 HTTP 413。
+
+对于 `eth_call` 和 `eth_estimateGas`，错误码 `3` 表示合约执行回滚。其他执行错误可能返回 `-32000`。
 
 <!-- BEGIN GENERATED JSON-RPC ERROR CATALOG -->
 ### JSON-RPC 错误目录
@@ -42,7 +72,7 @@ Catalog ID 和重试分类由 `openrpc.json` 的 `x-tron-error-model` 定义。�
 | Catalog ID | 线上信号 | 源码声明 | 含义 | 自动重试 | 重试类别 | 范围 / 操作 |
 |---|---|---|---|---|---|---|
 | `JSON_RPC_PARSE_ERROR` | `error.code` = `-32700` | — | 请求体不是有效 JSON。 | 否 | `AFTER_REQUEST_REBUILD` | 修正 JSON 语法，或减少超过 parser 限制的结构后重新提交。 |
-| `JSON_RPC_INVALID_REQUEST` | `error.code` = `-32600` | `JsonRpcInvalidRequestException` | JSON 值不是有效的 JSON-RPC 2.0 请求。 | 否 | `AFTER_REQUEST_REBUILD` | 修正 JSON-RPC envelope 或无效 batch item 后重新提交。 |
+| `JSON_RPC_INVALID_REQUEST` | `error.code` = `-32600` | `JsonRpcInvalidRequestException` | 请求结构不符合 JSON-RPC 2.0 规范，或具体方法对请求或合约的校验失败。 | 否 | `AFTER_REQUEST_REBUILD` | 根据错误原因修正 JSON-RPC 请求结构、批次中的无效请求、方法调用请求或合约参数，然后重新提交。 |
 | `JSON_RPC_METHOD_NOT_FOUND` | `error.code` = `-32601` | `JsonRpcMethodNotFoundException` | 当前节点/port 不可用或不支持请求的 method。 | 否 | `AFTER_STATE_CHANGE` | 使用兼容节点/port，或等待节点可用性或配置变更。 |
 | `JSON_RPC_INVALID_PARAMS` | `error.code` = `-32602` | `JsonRpcInvalidParamsException` | 一个或多个 method 参数无效。 | 否 | `AFTER_REQUEST_REBUILD` | 修正参数数量、类型、格式、block tag 或范围后重新提交。 |
 | `JSON_RPC_SERVLET_INTERNAL_ERROR` | `error.code` = `-32603` 且 `error.message` = `Internal error` | — | JSON-RPC servlet 捕获到未预期的兜底异常。 | 否 | `UNKNOWN` | 检查节点日志或使用其它健康节点；不得仅根据该兜底分类自动重试。 |
@@ -142,8 +172,8 @@ JSON-RPC 限制和 filter 相关默认值（在 `common/src/main/resources/refer
 | `maxSubTopics` | 1000 | 单个 topic slot 允许的 OR 候选数 |
 | `maxBlockFilterNum` | 50000 | 单节点同时存活的 block filter 上限 |
 | `maxLogFilterNum` | 20000 | 单节点同时存活的 log filter 上限 |
-| `maxBatchSize` | 100 | JSON-RPC batch 请求最大条数 |
-| `maxResponseSize` | 26214400 | 响应体大小上限，单位 bytes（25 MiB） |
+| `maxBatchSize` | 100 | 单个批次允许的最大请求数 |
+| `maxResponseSize` | 26214400 | 单个请求或整个批次的响应大小预算，单位为字节（25 MiB） |
 | `maxMessageSize` | 4194304 | JSON-RPC 请求体大小上限，单位 bytes（约 4 MiB）；独立于 HTTP/gRPC 限制 |
 
 ## 交易构造

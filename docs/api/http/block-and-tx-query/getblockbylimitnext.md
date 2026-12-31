@@ -2,24 +2,24 @@
 
 获取区间 `[startNum, endNum)` 的区块列表（不包含 endNum）。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/GetBlockByLimitNextServlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/GetBlockByLimitNextServlet.java`
 - Method：`GET` / `POST`
 - Request：`api.BlockLimit`
 - 支持固化接口：`/walletsolidity/getblockbylimitnext`
 
 ## 请求参数
 
-GET 从 URL 查询参数读取以下字段；POST 从 JSON 请求体读取。
+GET 从 URL 查询参数读取以下字段。POST 接受 JSON 请求体或 `application/x-www-form-urlencoded` 表单。
 
 | 字段 | 方法 | 类型 | 必填 | 说明 |
 |---|---|---|---|---|
-| `startNum` | GET | int64 | 是 | 起始区块高度（包含）；缺失时执行 `Long.parseLong(null)` 并失败 |
+| `startNum` | GET | int64 | 是 | 起始区块高度（包含） |
 | `startNum` | POST | int64 | 否 | 起始区块高度（包含）；Protobuf 默认值为 `0` |
-| `endNum` | GET | int64 | 是 | 结束区块高度（不包含）；缺失时执行 `Long.parseLong(null)` 并失败 |
+| `endNum` | GET | int64 | 是 | 结束区块高度（不包含） |
 | `endNum` | POST | int64 | 否 | 结束区块高度（不包含）；Protobuf 默认值为 `0` |
 | `visible` | GET / POST | bool | 否 | 地址、文本字段格式 |
 
-约束：`endNum > startNum`，且 `endNum - startNum <= 100`。
+`endNum` 必须为正数且大于 `startNum`。查询范围最多包含 100 个区块。
 
 示例：
 
@@ -70,13 +70,15 @@ curl --request POST \
 }
 ```
 
-无可用区块返回 `{}`。
+范围无效时返回 `{}`。范围有效但其中没有可用区块时，返回 `{"block":[]}`。
 
 ### 异常响应
 
 | 方法 | 触发条件 | 响应 |
 |---|---|---|
-| GET / POST | 请求体超过 `node.http.maxMessageSize` | 通常由 `SizeLimitHandler` 返回 HTTP 413 `Payload Too Large` |
-| GET | `startNum` / `endNum` 不是数字（GET） | `{"Error": "class java.lang.NumberFormatException : <message>"}` |
-| POST | 请求体不是合法 JSON / 字段类型不符（POST） | `{"Error": "class org.tron.json.JSONException : <解析器信息>"}` 或 `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <解码器信息>"}` |
-| GET / POST | 其他异常 | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | 请求体超过 [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413，或 HTTP 200 且响应体包含 `Error` 字段 |
+| GET | `startNum` 或 `endNum` 缺失，或不是有效的 `int64` 整数 | `{"Error": "internal server error"}` |
+| POST | JSON 请求体格式错误 | `{"Error": "INVALID JSON body"}` |
+| POST | URL 编码的表单格式错误 | `{"Error": "INVALID form body"}` |
+| POST | Protobuf 字段解码失败 | `{"Error": "<decoder message>"}` |
+| GET / POST | 服务器内部异常 | `{"Error": "internal server error"}` |

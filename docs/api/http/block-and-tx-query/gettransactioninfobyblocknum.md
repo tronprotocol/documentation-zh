@@ -2,7 +2,7 @@
 
 按区块高度返回该区块所有交易的 `TransactionInfo`（执行结果）数组。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/GetTransactionInfoByBlockNumServlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/GetTransactionInfoByBlockNumServlet.java`
 - Method：`GET` / `POST`
 - Request：`api.NumberMessage`
 - Response：`api.TransactionInfoList`
@@ -10,11 +10,11 @@
 
 ## 请求参数
 
-GET 从 URL 查询参数读取以下字段；POST 从 JSON 请求体读取。
+GET 从 URL 查询参数读取以下字段。POST 接受 JSON 请求体或 `application/x-www-form-urlencoded` 表单。
 
 | 字段 | 方法 | 类型 | 必填 | 说明 |
 |---|---|---|---|---|
-| `num` | GET | int64 | 是 | 区块高度；缺失时执行 `Long.parseLong(null)` 并失败 |
+| `num` | GET | int64 | 是 | 区块高度 |
 | `num` | POST | int64 | 否 | 区块高度；Protobuf 默认值 `0` 返回 `{}` |
 | `visible` | GET / POST | bool | 否 | 地址、文本字段格式；`visible=true` 时 servlet 额外把 `log[].address`（EVM 20 字节）补 `0x41` 前缀后转 base58 |
 
@@ -67,7 +67,9 @@ curl --request POST \
 
 | 方法 | 触发条件 | 响应 |
 |---|---|---|
-| GET / POST | 请求体超过 `node.http.maxMessageSize` | 通常由 `SizeLimitHandler` 返回 HTTP 413 `Payload Too Large` |
-| GET | `num` 不是数字（GET） | `{"Error": "class java.lang.NumberFormatException : <message>"}` |
-| POST | 请求体不是合法 JSON / 字段类型不符（POST） | `{"Error": "class org.tron.json.JSONException : <解析器信息>"}` 或 `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <解码器信息>"}` |
-| GET / POST | 其他异常 | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | 请求体超过 [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413，或 HTTP 200 且响应体包含 `Error` 字段 |
+| GET | `num` 缺失或不是有效的 `int64` 整数 | `{"Error": "internal server error"}` |
+| POST | JSON 请求体格式错误 | `{"Error": "INVALID JSON body"}` |
+| POST | URL 编码的表单格式错误 | `{"Error": "INVALID form body"}` |
+| POST | Protobuf 字段解码失败 | `{"Error": "<decoder message>"}` |
+| GET / POST | 服务器内部异常 | `{"Error": "internal server error"}` |

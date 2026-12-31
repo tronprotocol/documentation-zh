@@ -2,7 +2,7 @@
 
 只读调用合约（不上链），用于读取 view/pure 函数或预演交易。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/TriggerConstantContractServlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/TriggerConstantContractServlet.java`
 - Method：`POST`
 - Contract：`protocol.TriggerSmartContract`
 - Response：`api.TransactionExtention`
@@ -21,10 +21,10 @@
 | `token_id` | int64 | 否 | 调用带入的 TRC-10 token id |
 | `call_token_value` | int64 | 否 | 调用带入的 TRC-10 数量 |
 | `extra_data` | string | 否 | 交易备注；`visible=true` 时为普通文本，`visible=false` 时为 hex |
-| `Permission_id` | int32 | 否 | 多签权限 ID |
+| `Permission_id` | int32 | 否 | 多签权限 ID。参见[通用约定](../index.md#common-conventions) |
 | `visible` | bool | 否 | 地址、文本字段格式（响应含 `result.message`，受 `visible` 影响） |
 
-必填约束为 `owner_address AND (contract_address OR data)`。提供 `data` 时可省略 `contract_address`，例如模拟部署合约。
+必填字段的组合须满足 `owner_address AND (contract_address OR data)`。模拟部署时，请提供 `data`，并省略 `contract_address` 和 `function_selector`。
 
 示例：
 
@@ -50,7 +50,7 @@ curl --request POST \
 | 字段 | 类型 | 说明 |
 |---|---|---|
 | `transaction` | Transaction | 未签名交易（仅作上下文，不应再签名广播） |
-| `txid` | string(hex) | 交易哈希 |
+| `transaction.txID` | string(hex) | 交易哈希 |
 | `constant_result` | repeated bytes(hex) | VM 返回的原始数据，以 hex 表示。成功时按函数返回值的 ABI 解码；revert 时可能包含 `Error(string)`、`Panic(uint256)` 或自定义错误的编码，也可能为空 |
 | `result` | Return | API 请求状态。模拟正常返回时（包括 revert），`result.result=true`；需查看 `transaction.ret[0].ret` 判断执行是否失败。存在 revert 或异常详情时，`result.message` 会携带这些信息 |
 | `energy_used` | int64 | 预估能量消耗 |
@@ -116,16 +116,18 @@ curl --request POST \
 
 ### 异常响应
 
-请求进入 servlet 后不会写出 `{"Error": ...}`。由 servlet 接管的异常会被 catch 后写入 `result.code` / `result.message`，HTTP 体仍是 `TransactionExtention`。发生 revert 时，`result.result=true`，`result.code` 仍为 `SUCCESS`（省略）；`result.message` 包含 `REVERT opcode executed`，`transaction.ret[0].ret="FAILED"` 表示执行失败。异常则走下表中的错误码分支。
+Servlet 在 `TransactionExtention` 的 `result` 字段中返回错误。下表列出解码后的错误消息。`result.result` 为 `false` 时，节点会省略该字段。除非节点读取到 `visible=true`，否则 `result.message` 使用十六进制编码。
 
-在请求进入此 servlet 前，共享层仍可能返回不同结构：请求体超限时，`SizeLimitHandler` 通常返回 HTTP 413 `Payload Too Large`；非阻塞限流拒绝则返回 HTTP 200 和 `{"Error":"class java.lang.IllegalAccessException : lack of computing resources"}`。
+如果 Servlet 检测到请求体超限，响应中的 `result.code` 为 `OTHER_ERROR`。有关 HTTP 413 和限流响应的说明，请参见[请求限制](../index.md#request-limits)。
 
 | 触发条件 | `result.result` | `result.code` | `result.message` | 其他 |
 |---|---|---|---|---|
-| `contract_address` 已设置但合约不存在 | 缺省 (false) | `CONTRACT_VALIDATE_ERROR` | `Smart contract is not exist.` | — |
-| 节点关闭 constant call 支持 | 缺省 (false) | `CONTRACT_VALIDATE_ERROR` | `this node does not support constant` | — |
+| JSON 请求体格式错误 | false | `OTHER_ERROR` | `class org.tron.core.exception.InvalidHttpParameterException : INVALID JSON body` | — |
+| `Permission_id` 未通过 32 位整数校验 | false | `OTHER_ERROR` | `class org.tron.core.exception.InvalidHttpParameterException : invalid Permission_id: expect a 32-bit integer` | — |
+| `contract_address` 已设置但合约不存在 | false | `CONTRACT_VALIDATE_ERROR` | `Smart contract is not exist.` | — |
+| 节点关闭 constant call 支持 | false | `CONTRACT_VALIDATE_ERROR` | `this node does not support constant` | — |
 | EVM revert / `require` 失败 | true | 缺省（`SUCCESS`，不出现） | `REVERT opcode executed` | `transaction.ret[0].ret="FAILED"`；`constant_result[0]` 包含原始 revert 数据，也可能为空 |
-| VM 顶层执行异常（例如能量不足、非法指令或超时） | 缺省 (false) | `OTHER_ERROR` | `<exceptionClass> : <message>`（`"` → `'`） | — |
-| 其他（hex 解析、参数缺失、proto merge 等） | 缺省 (false) | `OTHER_ERROR` | `<exceptionClass> : <message>`（`"` → `'`） | — |
+| VM 顶层执行异常（例如能量不足、非法指令或超时） | false | `OTHER_ERROR` | `<exceptionClass> : <message>`（`"` → `'`） | — |
+| 其他（hex 解析、参数缺失、proto merge 等） | false | `OTHER_ERROR` | `<exceptionClass> : <message>`（`"` → `'`） | — |
 
 revert 时，`result.message` 包含通用的 `REVERT opcode executed` 文本。更多信息需查看 `constant_result[0]`。仅当前四个字节为 `08c379a0` 时，才应将其余字节按 `Error(string)` 的 ABI 参数解码。`Panic(uint256)` 或自定义错误应使用对应的选择器和 ABI 解码。revert 数据为空时，不包含编码后的原因。

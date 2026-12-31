@@ -2,7 +2,7 @@
 
 预估调用合约所需能量。需节点开启 `vm.estimateEnergy=true`。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/EstimateEnergyServlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/EstimateEnergyServlet.java`
 - Method：`POST`
 - Contract：`protocol.TriggerSmartContract`
 - Response：`api.EstimateEnergyMessage`
@@ -22,7 +22,7 @@
 | `call_token_value` | int64 | 否 | 模拟调用带入的 TRC-10 数量 |
 | `visible` | bool | 否 | 地址和响应文本字段格式 |
 
-必填约束为 `owner_address AND (contract_address OR data)`。与 [`/wallet/triggerconstantcontract`](triggerconstantcontract.md) 不同，此 servlet 不应用 `Permission_id` 或 `extra_data`，也不读取 `fee_limit`。
+如果省略 `contract_address`，请提供 `data` 并省略 `function_selector`。此接口忽略 `Permission_id`、`extra_data` 和 `fee_limit`。
 
 示例：
 
@@ -57,24 +57,23 @@ curl --request POST \
 }
 ```
 
-未开启 `vm.estimateEnergy=true` 时调用走 `ContractValidateException` 分支（见下文）：`result.code = CONTRACT_VALIDATE_ERROR`，`result.message` 为 `this node does not support estimate energy`。
-
 Energy 估算通过 constant call 路径执行，并受
 [`vm.constantCallTimeoutMs`](../../../using_javatron/configuration.md#tvm-and-constant-call-configuration)
 限制。
 
 ### 异常响应
 
-请求进入 servlet 后不会写出 `{"Error": ...}`。由 servlet 接管的异常会被 catch 后写入 `result.code`、`result.message`，HTTP 体仍是 `EstimateEnergyMessage`。
+Servlet 在 `EstimateEnergyMessage` 的 `result` 字段中返回错误。下表列出解码后的错误消息。`result.result` 为 `false` 时，节点会省略该字段。除非节点读取到 `visible=true`，否则 `result.message` 使用十六进制编码。
 
-在请求进入此 servlet 前，共享层仍可能返回不同结构：请求体超限时，`SizeLimitHandler` 通常返回 HTTP 413 `Payload Too Large`；非阻塞限流拒绝则返回 HTTP 200 和 `{"Error":"class java.lang.IllegalAccessException : lack of computing resources"}`。
+如果 Servlet 检测到请求体超限，响应中的 `result.code` 为 `OTHER_ERROR`。有关 HTTP 413 和限流响应的说明，请参见[请求限制](../index.md#request-limits)。
 
 | 触发条件 | `result.result` | `result.code` | `result.message` |
 |---|---|---|---|
+| JSON 请求体格式错误 | false | `OTHER_ERROR` | `class org.tron.core.exception.InvalidHttpParameterException : INVALID JSON body` |
 | 节点未开启 `vm.estimateEnergy` | false | `CONTRACT_VALIDATE_ERROR` | `this node does not support estimate energy` |
 | 节点关闭 constant call 支持 | false | `CONTRACT_VALIDATE_ERROR` | `this node does not support constant, so estimate energy cannot work` |
 | `contract_address` 已设置但合约不存在 | false | `CONTRACT_VALIDATE_ERROR` | `Smart contract is not exist.` |
-| 使用链上最大费用限制进行的首次模拟返回 `FAILED`（例如 revert 或运行时错误） | 缺省 (false) | `CONTRACT_EXE_ERROR` | `REVERT opcode executed` 或运行时错误文本 |
+| 按链上允许的最高费用上限进行首次模拟时返回 `FAILED`（例如 revert 或运行时错误） | false | `CONTRACT_EXE_ERROR` | `REVERT opcode executed` 或运行时错误文本 |
 | 抛出的非校验异常，包括超时重试耗尽 | false | `OTHER_ERROR` | `<exceptionClass> : <message>`（`"` → `'`） |
 
 在 `CONTRACT_EXE_ERROR` 路径和异常路径下，`energy_required` 字段不被填充（默认值为 0，在 JSON 中省略）。

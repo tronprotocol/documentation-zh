@@ -23,9 +23,11 @@ curl -X POST https://nile.trongrid.io/jsonrpc \
 
 特殊情形：
 
-- 块不存在 → `null`
-- **0 号块（创世块）** → `null`
-- lite fullnode 已剪枝该块 → `null`
+- 未找到区块（如指定了未来的区块高度或已裁剪区块的哈希）→ `null`
+- **0 号区块（创世区块，`0x0`）** → `null`，即使已关闭回执存储也如此
+- 在轻节点上按高度查询已裁剪的区块 → 错误码 `4444`
+
+在轻节点上，[`earliest` 对应的高度取决于回执存储情况](../index.md#historical-queries)。
 
 > **注意**：解析交易回执中的 `logs` 之前，请先确认交易 `status` 为 `"0x1"`——这是保证数据一致性的推荐做法。
 
@@ -97,4 +99,7 @@ curl -X POST https://nile.trongrid.io/jsonrpc \
 |---|---|---|
 | `params[0]` 既不是严格的 32 字节 hex hash，也不是合法的非负 hex/十进制高度或 tag | `-32602` | `invalid block number` |
 | `params[0]` 是 `pending` 或 `safe` | `-32602` | `TAG pending not supported` 或 `TAG safe not supported` |
+| 请求的区块高度大于零，但低于轻节点保留的最早非创世区块的高度 | `4444` | `Pruned history unavailable` |
+| 按高度、标签或哈希找到的非创世区块早于轻节点保留的最早回执所在的区块 | `4444` | `Pruned history unavailable` |
+| FullNode 或轻节点的 `storage.transHistory.switch` 为 `"off"`，且所查区块存在、区块高度大于零 | `4444` | `Pruned history unavailable` |
 | 区块交易列表与 `TransactionInfoList` 长度不一致（不应发生，仅作为防御性校验） | `-32000` | `TransactionList size mismatch: block has %d transactions, but transactionInfoList has %d` |

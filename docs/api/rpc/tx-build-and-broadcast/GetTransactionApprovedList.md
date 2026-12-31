@@ -8,4 +8,8 @@
 rpc GetTransactionApprovedList (Transaction) returns (TransactionApprovedList) {}
 ```
 
+`raw_data.contract` 必须且只能包含一个合约。合约数量校验失败时，节点将 `result.code` 设为 `OTHER_ERROR`。
+
+本方法的严格签名校验规则及校验失败时 `transaction` 字段的返回规则均与 [`GetTransactionSignWeight`](GetTransactionSignWeight.md) 相同。
+
 相似 HTTP 接口见 [/wallet/getapprovedlist](../../http/tx-build-and-broadcast/getapprovedlist.md)。

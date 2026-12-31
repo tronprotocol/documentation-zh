@@ -14,6 +14,8 @@ java-tron 节点对外提供 gRPC 接口。本目录按业务分类列出 82 个
 
 proto 定义位于 `protocol/src/main/protos/api/api.proto`。
 
+`protocol.WalletExtension` 服务及其 `GetTransactionsFromThis`、`GetTransactionsFromThis2`、`GetTransactionsToThis` 和 `GetTransactionsToThis2` 方法均已移除。
+
 ## 调用方式
 
 gRPC 通过 protobuf 服务名区分 `Wallet` 和 `WalletSolidity`，端口取决于节点运行模式和配置：
@@ -35,6 +37,11 @@ grpc://<host>:50051   protocol.WalletSolidity/<Method>
 - 功能描述
 - 服务支持情况（`Wallet` / `WalletSolidity` / 二者皆支持）
 - 对应 protobuf 签名
+
+## 请求限制 { #request-limits }
+
+- 如果 Protobuf 请求格式错误、字段出现的总次数超过 50,000 次，或嵌套深度超过 32 层（含根消息），节点会返回 `INVALID_ARGUMENT`。
+- 如果请求大小超过 `node.rpc.maxMessageSize`（默认为 4 MiB），节点会返回 `RESOURCE_EXHAUSTED`。
 
 ## 账户
 

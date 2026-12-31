@@ -2,21 +2,18 @@
 
 查询账户剩余可发起解冻次数（Stake 2.0 一个账户最多有 32 个解冻进行中）。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/GetAvailableUnfreezeCountServlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/GetAvailableUnfreezeCountServlet.java`
 - Method：`GET` / `POST`
 - Response：`api.GetAvailableUnfreezeCountResponseMessage`
 - 支持固化接口：`/walletsolidity/getavailableunfreezecount`
 
 ## 请求参数
 
-GET 从 URL 查询参数读取以下字段；POST 从 JSON 请求体读取。
-
-GET 还接受 `ownerAddress` 作为 `owner_address` 的别名。POST 只接受规范字段 `owner_address`；`ownerAddress` 会被视为未知 JSON 字段并忽略。
+GET 先检查 URL 查询参数 `ownerAddress`，再检查 `owner_address`。POST 从 JSON 请求体或 `application/x-www-form-urlencoded` 表单读取 `owner_address`，忽略 `ownerAddress`。未提供地址时，两种方法均返回 `{}`。
 
 | 字段 | 方法 | 类型 | 必填 | 说明 |
 |---|---|---|---|---|
-| `owner_address` | GET | string | 条件必填 | 账户地址；GET 必须提供此字段或 `ownerAddress` 别名 |
-| `owner_address` | POST | string | 否 | 账户地址；省略时使用空 bytes 并返回默认空结果 |
+| `owner_address` | GET / POST | string | 否 | 账户地址 |
 | `visible` | GET / POST | bool | 否 | 地址格式 |
 
 示例：
@@ -39,6 +36,8 @@ curl --request POST \
 |---|---|---|
 | `count` | int64 | 剩余可解冻次数 |
 
+只有尚未到期的解冻申请才计入 32 笔的上限。剩余可申请次数为零或账户不存在时，接口返回 `{}`。
+
 响应示例（无未到期解冻申请，全部 32 次额度可用）：
 
 ```json
@@ -49,8 +48,13 @@ curl --request POST \
 
 | 方法 | 触发条件 | 响应 |
 |---|---|---|
-| GET / POST | 请求体超过 `node.http.maxMessageSize` | 通常由 `SizeLimitHandler` 返回 HTTP 413 `Payload Too Large` |
-| GET / POST | `owner_address` 不是合法 base58check（`visible=true`） | GET：仅当输入恰好为 34 个字符时，非 base58 字符才会抛出 `{"Error": "class java.lang.IllegalArgumentException : <详情>"}`。输入长度错误、校验和错误或解码后的地址无效时，`Util.getHexAddress` 返回空 hex 字符串，因此查询不到账户并返回 `{}`。POST（通过 `JsonFormat.merge`）：非法字符、校验和错误或地址长度无效均返回 `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <pos>: invalid address for field: <fully-qualified proto field>"}` |
-| GET / POST | `owner_address` 不是合法 hex（`visible=false`） | `{"Error": "class org.bouncycastle.util.encoders.DecoderException : <message>"}`（GET）；`{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <message>"}`（POST） |
-| POST | 请求体不是合法 JSON / 字段类型不符（POST） | `{"Error": "class org.tron.json.JSONException : <解析器信息>"}` 或 `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <解码器信息>"}` |
-| GET / POST | 其他异常 | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | 请求体超过 [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413，或 HTTP 200 且响应体包含 `Error` 字段 |
+| POST | JSON 请求体格式错误 | `{"Error": "INVALID JSON body"}` |
+| POST | URL 编码的表单格式错误 | `{"Error": "INVALID form body"}` |
+| GET | `visible=true`，且长度为 34 个字符的地址含有非法 Base58 字符 | `{"Error": "INVALID address"}` |
+| GET | `visible=true`，且地址长度、校验和或解码后的地址前缀不正确 | `{}` |
+| GET | `visible=false`，且地址无法按十六进制解码 | `{"Error": "internal server error"}` |
+| POST | `visible=true` 时，`owner_address` 不是有效的 Base58Check 地址（含有非法字符，或长度、校验和、解码后的地址前缀不正确） | `{"Error": "<line>:<column>: invalid address for field: protocol.GetAvailableUnfreezeCountRequestMessage.owner_address"}` |
+| POST | `visible=false`，且地址无法按十六进制解码 | `{"Error": "<line>:<column>: INVALID hex String"}` |
+| POST | 其他 Protobuf 字段解码错误 | `{"Error": "<decoder message>"}` |
+| GET / POST | 服务器内部异常 | `{"Error": "internal server error"}` |

@@ -2,7 +2,7 @@
 
 撤销资源代理（Stake 2.0），收回代理量。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/UnDelegateResourceServlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/UnDelegateResourceServlet.java`
 - Method：`POST`
 - Contract：`protocol.UnDelegateResourceContract`
 
@@ -12,9 +12,9 @@
 |---|---|---|---|
 | `owner_address` | string | 是 | 出借方地址 |
 | `receiver_address` | string | 是 | 接收方地址 |
-| `balance` | int64 | 是 | 撤销代理的冻结量（sun） |
+| `balance` | int64 | 是 | 撤销代理的金额（sun），必须为正数，不能超过该资源的未锁定代理余额 |
 | `resource` | enum | 否 | `BANDWIDTH` / `ENERGY` |
-| `Permission_id` | int32 | 否 | 多签权限 ID |
+| `Permission_id` | int32 | 否 | 多签权限 ID。参见[通用约定](../index.md#common-conventions) |
 | `visible` | bool | 否 | 地址格式 |
 
 示例：
@@ -36,10 +36,10 @@ curl --request POST \
 
 ## 响应
 
-构造前校验 (owner, receiver) 之间在指定 `resource` 下存在足够的可撤销代理量。示例账户对该 receiver 无 ENERGY 代理记录，Nile 实抓返回：
+如果出借方未向接收方代理 Stake 2.0 资源，节点会返回以下错误。
 
 ```json
-{"Error": "class org.tron.core.exception.ContractValidateException : delegated Resource does not exist"}
+{"Error": "delegated Resource does not exist"}
 ```
 
 校验通过时返回未签名 `protocol.Transaction`，结构示意（`txID` / `ref_block_*` / `expiration` / `timestamp` / `raw_data_hex` 含义同 [`/wallet/createtransaction`](../tx-build-and-broadcast/createtransaction.md)）：
@@ -76,17 +76,20 @@ curl --request POST \
 
 | 触发条件 | 响应 |
 |---|---|
-| 请求体超过 `node.http.maxMessageSize` | 通常由 `SizeLimitHandler` 返回 HTTP 413 `Payload Too Large` |
-| 请求体不是合法 JSON / 字段类型不符 | `{"Error": "class org.tron.json.JSONException : <解析器信息>"}` 或 `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <解码器信息>"}` |
-| 链未启用资源代理 | `{"Error": "class org.tron.core.exception.ContractValidateException : No support for resource delegate"}` |
-| 提案 #70 `UNFREEZE_DELAY_DAYS` 未激活 | `{"Error": "... : Not support unDelegate resource transaction, need to be opened by the committee"}` |
-| `owner_address` 非法 | `{"Error": "... : Invalid address"}` |
-| owner 账户不存在 | `{"Error": "... : Account[<address>] does not exist"}` |
-| `receiver_address` 非法 | `{"Error": "... : Invalid receiverAddress"}` |
-| `receiver_address == owner_address` | `{"Error": "... : receiverAddress must not be the same as ownerAddress"}` |
-| 该 (owner, receiver) 之间没有代理关系 | `{"Error": "... : delegated Resource does not exist"}` |
-| `balance <= 0` | `{"Error": "... : unDelegateBalance must be more than 0 TRX"}` |
-| BANDWIDTH 可撤销量不足（含未到期锁定不计入） | `{"Error": "... : insufficient delegatedFrozenBalance(BANDWIDTH), request=<n>, unlock_balance=<m>"}` |
-| ENERGY 可撤销量不足 | `{"Error": "... : insufficient delegateFrozenBalance(Energy), request=<n>, unlock_balance=<m>"}` |
-| `resource` 是其他非法值 | `{"Error": "... : ResourceCode error.valid ResourceCode[BANDWIDTH、Energy]"}` |
-| 其他异常 | `{"Error": "<exceptionClass> : <message>"}` |
+| 请求体超过 [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413，或 HTTP 200 且响应体包含 `Error` 字段 |
+| JSON 请求体格式错误 | `{"Error": "INVALID JSON body"}` |
+| URL 编码的表单格式错误 | `{"Error": "INVALID form body"}` |
+| Protobuf 解码失败，例如 `resource` 的名称或编号无法识别 | `{"Error": "<decoder message>"}` |
+| `Permission_id` 未通过 32 位整数校验 | `{"Error": "invalid Permission_id: expect a 32-bit integer"}` |
+| 链上未启用资源代理 | `{"Error": "No support for resource delegate"}` |
+| 链参数 #70（`UNFREEZE_DELAY_DAYS`）小于或等于 `0` | `{"Error": "Not support unDelegate resource transaction, need to be opened by the committee"}` |
+| 解码后的 `owner_address` 无效 | `{"Error": "Invalid address"}` |
+| 发起账户不存在 | `{"Error": "Account[<address>] does not exist"}` |
+| 解码后的 `receiver_address` 无效 | `{"Error": "Invalid receiverAddress"}` |
+| `receiver_address == owner_address` | `{"Error": "receiverAddress must not be the same as ownerAddress"}` |
+| 出借方未向接收方代理 Stake 2.0 资源 | `{"Error": "delegated Resource does not exist"}` |
+| `balance <= 0` | `{"Error": "unDelegateBalance must be more than 0 TRX"}` |
+| 未锁定的带宽不足 | `{"Error": "insufficient delegatedFrozenBalance(BANDWIDTH), request=<n>, unlock_balance=<m>"}` |
+| 未锁定的能量不足 | `{"Error": "insufficient delegateFrozenBalance(Energy), request=<n>, unlock_balance=<m>"}` |
+| `resource = TRON_POWER` | `{"Error": "ResourceCode error.valid ResourceCode[BANDWIDTH、Energy]"}` |
+| 服务器内部异常 | `{"Error": "internal server error"}` |

@@ -1,6 +1,6 @@
 # java-tron HTTP API 文档
 
-本目录收录 `framework/src/main/java/org/tron/core/services/http/` 下 FullNode HTTP 接口的请求/响应文档。每个接口一个 markdown 文件，命名规则同 URL 末段（例如 `/wallet/getnodeinfo` → `getnodeinfo.md`）。
+本目录介绍 FullNode 的 HTTP 接口（默认端口为 `8090`）。Servlet 位于 `framework/src/main/java/org/tron/core/services/http/servlets/`。每个接口对应一个 Markdown 文件，文件名取自 URL 的最后一段（例如 `/wallet/getnodeinfo` → `getnodeinfo.md`）。
 
 未收录接口主要包括以下三个类别：
 
@@ -8,18 +8,24 @@
 - Market（订单簿）类接口
 - Shielded（匿名交易）类接口
 
-## 通用约定
+## 通用约定 { #common-conventions }
 
 - **Method**：除少量纯查询接口同时支持 `GET`，多数 POST 接口仅接受 `POST`，请求体为 JSON。
 - **GET / POST 边界**：同时支持两种方法的接口会在请求表和异常表中标明适用方法。GET 通常从 URL 查询参数读取，POST 通常读取 JSON 请求体；如果 POST 复用查询参数或忽略请求体，对应接口页面会单独说明。
+- **字段名**：JSON 请求应使用 Protobuf 字段名。默认情况下，节点将数字别名（`1` 到 `9`）视为未知字段。如需兼容旧版客户端，请设置 `node.allowNumericFieldAlias = true` 并重启节点。
 - **`visible`**：`true` 时，指定的地址 bytes 字段使用 base58check，指定的文本 bytes 字段（如 URL、描述）在内容为有效 UTF-8 时输出文本，否则仍输出 hex；`false`（默认）时，这些 bytes 字段使用 hex。原生 protobuf `string` 字段始终输出 JSON 文本，包括权限名称以及 `TransactionApprovedList.Result` / `TransactionSignWeight.Result` 中的消息。具体受影响的字段请参见各接口文档。
 - **构造类接口**返回未签名交易，可能直接返回 `protocol.Transaction`，也可能将交易嵌套在带有独立 `result` 的 `TransactionExtention` 响应中（例如 `/wallet/triggersmartcontract`）。请按接口的响应结构提取交易，在本地签名后通过 [`/wallet/broadcasttransaction`](tx-build-and-broadcast/broadcasttransaction.md) 或 [`/wallet/broadcasthex`](tx-build-and-broadcast/broadcasthex.md) 广播。
-- **`Permission_id`**：交易构造接口可选；用于多签账户指定使用哪个 `Permission`。字段名区分大小写。
+- **`Permission_id`**：交易构造接口的可选字段，用于指定多签账户使用的 `Permission`。字段名区分大小写。取值为 32 位有符号整数或其十进制字符串形式。只有正值才会覆盖默认权限。
 - **金额单位**：除 TRC-10 数量按发行精度外，其他金额一律为 sun（1 TRX = 1e6 sun）。
 - **`int64_as_string`**：GET 请求可在 URL 查询参数中添加 `int64_as_string=true`。启用后，protobuf JSON 响应中的 int64 / uint64 字段会序列化为 JSON 字符串，避免 JavaScript 等客户端出现精度损失。该参数只对 GET 请求生效，不影响 POST 请求体。
-- **请求体大小**：HTTP 请求体受 `node.http.maxMessageSize` 限制。其默认值在 `common/src/main/resources/reference.conf` 中定义（`4194304`，约 4 MiB；`0` 表示拒绝所有非空 body），并可在节点的外部配置文件中覆盖。JSON-RPC 有独立的 `node.jsonrpc.maxMessageSize`。有关配置加载和覆盖行为，请参阅[节点配置](../../using_javatron/configuration.md)。
-- **JSON 请求解析限制**：节点解析 JSON 请求时，最大嵌套深度为 20 层，token 数量上限为 100,000；超过限制的请求将解析失败。
-- **限流**：HTTP 单接口限流在 `rate.limiter.http` 中配置。全局开关 `rate.limiter.apiNonBlocking` 控制 permit 的获取方式：`true` 表示在没有可用 permit 时立即拒绝；`false` 表示 QPS 和单 IP QPS 策略会阻塞等待令牌，而 `GlobalPreemptibleAdapter` 最多等待两秒以获取并发 permit。请求被拒绝时返回 HTTP 200 和 `{"Error":"class java.lang.IllegalAccessException : lack of computing resources"}`。
+
+### 请求限制 { #request-limits }
+
+- **请求体大小**：`node.http.maxMessageSize` 默认为 4 MiB（4,194,304 字节）。设为 `0` 时，节点拒绝所有非空请求体。对于分块传输的请求，节点在接收数据时累计字节数。JSON-RPC 的请求体大小由 `node.jsonrpc.maxMessageSize` 单独限制。参见[节点配置](../../using_javatron/configuration.md)。
+- **JSON**：最大嵌套深度为 20 层，每个请求最多包含 100,000 个 token。
+- **Protobuf 字段**：每个整数或枚举值的长度上限为 256 个字符。请使用有效的 UTF-8 字符串和格式正确的 Unicode 转义序列。
+- **表单数据**：支持 `application/x-www-form-urlencoded` 的接口最多接受 1,000 个键值对，重复出现的键也计入总数。
+- **限流**：在 `rate.limiter.http` 中配置各 HTTP 接口的限流策略。全局开关 `rate.limiter.apiNonBlocking` 控制获取许可的方式。设为 `true` 时，若无可用许可，节点立即拒绝请求。设为 `false` 时，QPS 和单 IP QPS 策略会阻塞等待令牌，`GlobalPreemptibleAdapter` 最多等待两秒以获取并发许可。
 
 !!! warning "XSS 安全提示"
 
@@ -31,11 +37,14 @@
 
 ## 异常响应
 
-HTTP 状态码在**绝大多数情况下都是 200**（业务错误也通过响应体表达），客户端必须解析响应体判断成败。已知例外：
+即使请求失败，大多数接口也会返回 **HTTP 200**。请检查响应体中的错误字段（如 `result.message`）或顶层 `Error` 字段。
 
+公共错误处理程序返回的 `Error` 消息不包含 Java 异常类名。例如，输入格式错误时可能返回 `INVALID JSON body` 或 `INVALID form body`。发生意外错误时，处理程序返回 `{"Error":"internal server error"}`。
+
+- `TRACE` 请求返回 **HTTP 405**，响应体为空。
 - 接口被节点配置 `node.disabledApi` 显式禁用时，由 `HttpApiAccessFilter` 直接返回 **HTTP 404**，响应体 `{"Error": "this API is unavailable due to config"}`。
-- 请求体超过 `node.http.maxMessageSize` 时，共享 HTTP `SizeLimitHandler` 可能会在目标 servlet 处理请求前直接返回 **HTTP 413**（`Payload Too Large`）。如果请求已经进入 servlet，并由 servlet 内部的 `Util.checkBodySize` 检查到 body 超限，则接口会按自身的异常响应格式返回；部分接口仍可能是 **HTTP 200** 加错误响应体。
-- 启用非阻塞限流且共享 `RateLimiterServlet` 无法获得 permit 时，会在目标 servlet 运行前返回 **HTTP 200**，响应体为 `{"Error":"class java.lang.IllegalAccessException : lack of computing resources"}`。这是共享层错误，而非接口业务错误。
+- 公共 HTTP 处理程序会拒绝请求体过大的请求并返回 **HTTP 413**。如果接口在读取请求体时检测到或处理了请求体超限错误，则可能返回 **HTTP 200**，并使用该接口自身的错误响应格式。
+- 如果限流器无法获取许可，节点返回 **HTTP 200**，响应体为 `{"Error":"lack of computing resources"}`。
 - 节点以 lite fullnode 模式启动且未开启 `node.openHistoryQueryWhenLiteFN` 时，由 `LiteFnQueryHttpFilter` 对约 24 个历史查询接口（`getblockbynum` / `gettransactionbyid` / `gettransactioninfobyid` / `gettransactioninfobyblocknum` / `getblockbyid` / `getblockbylatestnum` / `getblockbylimitnext` / `gettransactioncountbyblocknum` 等）返回 **HTTP 200**，但响应体是裸字符串 `this API is closed because this node is a lite fullnode`（**非 JSON**），客户端朴素 `JSON.parse` 会抛错，需先按字符串前缀识别。
 - 其它由 servlet 容器/反向代理产生的网络层错误（502、504、连接拒绝等）不在本文档范围。
 

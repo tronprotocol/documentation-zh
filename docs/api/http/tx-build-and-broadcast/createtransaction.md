@@ -2,7 +2,7 @@
 
 创建一笔 TRX 转账（`TransferContract`）的未签名交易。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/TransferServlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/TransferServlet.java`
 - Method：`POST`
 - Contract：`protocol.TransferContract`（`balance_contract.proto`）
 
@@ -13,7 +13,7 @@
 | `owner_address` | string | 是 | 发起方地址 |
 | `to_address` | string | 是 | 接收方地址 |
 | `amount` | int64 | 是 | 金额，sun（1 TRX = 1e6 sun） |
-| `Permission_id` | int32 | 否 | 多签权限 ID |
+| `Permission_id` | int32 | 否 | 多签权限 ID。参见[通用约定](../index.md#common-conventions) |
 | `extra_data` | string | 否 | 写入 `raw_data.data`；`visible=true` 时为普通文本，`visible=false` 时为 hex |
 | `visible` | bool | 否 | 地址格式 |
 
@@ -70,16 +70,18 @@ curl --request POST \
 
 | 触发条件 | 响应 |
 |---|---|
-| 请求体超过 `node.http.maxMessageSize` | 通常由 `SizeLimitHandler` 返回 HTTP 413 `Payload Too Large` |
-| 请求体不是合法 JSON | `{"Error": "class org.tron.json.JSONException : <解析器信息>"}` |
-| 字段类型不符 / 地址解码失败 | `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <解码器信息>"}` |
-| `extra_data` 在 `visible=false` 时不是合法 hex | `{"Error": "class org.bouncycastle.util.encoders.DecoderException : <message>"}`（`Util.setTransactionExtraData` 直调 `ByteArray.fromHexString`，绕过 `JsonFormat`） |
-| `owner_address` 不是 21 字节合法地址 | `{"Error": "class org.tron.core.exception.ContractValidateException : Invalid ownerAddress!"}` |
-| `to_address` 不是 21 字节合法地址 | `{"Error": "class org.tron.core.exception.ContractValidateException : Invalid toAddress!"}` |
-| `to_address == owner_address` | `{"Error": "class org.tron.core.exception.ContractValidateException : Cannot transfer TRX to yourself."}` |
-| `owner_address` 在链上不存在 | `{"Error": "class org.tron.core.exception.ContractValidateException : Validate TransferContract error, no OwnerAccount."}` |
-| `amount <= 0` | `{"Error": "class org.tron.core.exception.ContractValidateException : Amount must be greater than 0."}` |
-| `to_address` 是合约且 `ForbidTransferToContract` 提案已开启 | `{"Error": "class org.tron.core.exception.ContractValidateException : Cannot transfer TRX to a smartContract."}` |
-| `to_address` 是 v1 合约且 `AllowTvmCompatibleEvm` 提案已开启 | `{"Error": "class org.tron.core.exception.ContractValidateException : Cannot transfer TRX to a smartContract which version is one. Instead please use TriggerSmartContract "}` |
-| 余额不足 `amount + fee`（接收方为新账户时，`fee` 包含链参数 `getCreateNewAccountFeeInSystemContract` 设定的账户创建费，单位为 sun） | `{"Error": "class org.tron.core.exception.ContractValidateException : Validate TransferContract error, balance is not sufficient."}` |
-| `amount + fee` 或目标账户余额溢出 `long` | `{"Error": "class org.tron.core.exception.ContractValidateException : <ArithmeticException 信息>"}` |
+| 请求体超过 [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413，或 HTTP 200 且响应体包含 `Error` 字段 |
+| JSON 格式错误，或 JSON 值不是对象 | `{"Error": "INVALID JSON body"}` |
+| 字段类型不匹配或地址解码失败 | `{"Error": "<decoder message>"}` |
+| `Permission_id` 未通过 32 位整数校验 | `{"Error": "invalid Permission_id: expect a 32-bit integer"}` |
+| `visible=false`，且 `extra_data` 无法按十六进制解码 | `{"Error": "internal server error"}` |
+| 解码后的 `owner_address` 不是有效的 21 字节地址 | `{"Error": "Invalid ownerAddress!"}` |
+| 解码后的 `to_address` 不是有效的 21 字节地址 | `{"Error": "Invalid toAddress!"}` |
+| `to_address == owner_address` | `{"Error": "Cannot transfer TRX to yourself."}` |
+| 链上不存在 `owner_address` 对应的账户 | `{"Error": "Validate TransferContract error, no OwnerAccount."}` |
+| `amount <= 0` | `{"Error": "Amount must be greater than 0."}` |
+| `to_address` 为合约地址，且已启用 `ForbidTransferToContract` 提案 | `{"Error": "Cannot transfer TRX to a smartContract."}` |
+| `to_address` 为 v1 合约地址，已启用 `AllowTvmCompatibleEvm` 且未启用 `ForbidTransferToContract` | `{"Error": "Cannot transfer TRX to a smartContract which version is one. Instead please use TriggerSmartContract "}` |
+| 余额不足以支付 `amount + fee`（当收款方为新账户时，`fee` 包含由链参数 `getCreateNewAccountFeeInSystemContract` 设定的账户创建费，单位为 sun） | `{"Error": "Validate TransferContract error, balance is not sufficient."}` |
+| `amount + fee` 或收款方的新余额超出 `int64` 范围 | `{"Error": "long overflow"}` |
+| 服务器内部异常 | `{"Error": "internal server error"}` |

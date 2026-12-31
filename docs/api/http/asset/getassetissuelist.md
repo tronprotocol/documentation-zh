@@ -1,8 +1,8 @@
 # /wallet/getassetissuelist
 
-查询全网所有 TRC-10 token。
+查询全网所有 TRC-10 代币。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/GetAssetIssueListServlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/GetAssetIssueListServlet.java`
 - Method：`GET` / `POST`
 - Response：`api.AssetIssueList`
 - 支持固化接口：`/walletsolidity/getassetissuelist`
@@ -27,7 +27,7 @@ curl --request POST \
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
-| `assetIssue` | repeated AssetIssueContract | 全部 TRC-10 token（结构同 [`/wallet/createassetissue`](createassetissue.md) 请求体） |
+| `assetIssue` | repeated AssetIssueContract | 全部 TRC-10 代币（结构同 [`/wallet/createassetissue`](createassetissue.md) 请求体） |
 
 响应示例（Nile 全量列表很长，仅截取首项；如需翻页请使用 [`/wallet/getpaginatedassetissuelist`](getpaginatedassetissuelist.md)）：
 
@@ -48,7 +48,7 @@ curl --request POST \
       "description": "4465736372697074696f6e",
       "id": "1000001"
     }
-    /* ... 其余 token */
+    /* ... 其余代币 */
   ]
 }
 ```
@@ -59,5 +59,5 @@ curl --request POST \
 
 | 方法 | 触发条件 | 响应 |
 |---|---|---|
-| GET / POST | 请求体超过 `node.http.maxMessageSize` | 通常由 `SizeLimitHandler` 返回 HTTP 413 `Payload Too Large` |
-| GET / POST | 节点内部异常（读取 AssetIssue 存储失败） | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | 请求体超过 [`node.http.maxMessageSize`](../index.md#request-limits) | 由公共处理程序返回 HTTP 413 |
+| GET / POST | 服务器内部异常 | `{"Error": "internal server error"}` |

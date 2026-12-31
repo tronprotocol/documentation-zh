@@ -4,7 +4,7 @@
 
 解冻已到期的 Stake 1.0 资产。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/UnFreezeBalanceServlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/UnFreezeBalanceServlet.java`
 - Method：`POST`
 - Contract：`protocol.UnfreezeBalanceContract`
 
@@ -15,10 +15,10 @@
 | `owner_address` | string | 是 | 解冻账户地址 |
 | `resource` | enum | 否 | `BANDWIDTH` / `ENERGY`；链启用新资源模型时也接受 `TRON_POWER`。默认 `BANDWIDTH` |
 | `receiver_address` | string | 否 | 代理时填代理目标地址 |
-| `Permission_id` | int32 | 否 | 多签权限 ID |
+| `Permission_id` | int32 | 否 | 多签权限 ID。参见[通用约定](../index.md#common-conventions) |
 | `visible` | bool | 否 | 地址格式 |
 
-`TRON_POWER` 仅在链启用 `supportAllowNewResourceModel()` 时可用于解冻旧版 TronPower 冻结，否则会被拒绝。此资源解析规则与接口层面的 Stake 1.0/Stake 2.0 可用性检查相互独立。
+仅在启用新资源模型且解冻账户自身的质押时才能使用 `TRON_POWER`。解冻已代理的质押时仅支持 `BANDWIDTH` 和 `ENERGY`。
 
 示例：
 
@@ -37,10 +37,10 @@ curl --request POST \
 
 ## 响应
 
-构造前会校验账户存在到期的 V1 冻结/代理记录。示例账户在 BANDWIDTH 维度无 V1 冻结，Nile 实抓返回：
+如果账户没有为获取带宽而冻结的 Stake 1.0 余额，示例请求会返回以下错误。
 
 ```json
-{"Error": "class org.tron.core.exception.ContractValidateException : no frozenBalance(BANDWIDTH)"}
+{"Error": "no frozenBalance(BANDWIDTH)"}
 ```
 
 校验通过时返回未签名 `protocol.Transaction`，结构示意（`txID` / `ref_block_*` / `expiration` / `timestamp` / `raw_data_hex` 含义同 [`/wallet/createtransaction`](../tx-build-and-broadcast/createtransaction.md)）：
@@ -54,8 +54,7 @@ curl --request POST \
       {
         "parameter": {
           "value": {
-              "owner_address": "41dd791d6b49e190062d650e6a23c575510d35f2f9",
-              "resource":      "BANDWIDTH"
+              "owner_address": "41dd791d6b49e190062d650e6a23c575510d35f2f9"
           },
           "type_url": "type.googleapis.com/protocol.UnfreezeBalanceContract"
         },
@@ -75,22 +74,26 @@ curl --request POST \
 
 | 触发条件 | 响应 |
 |---|---|
-| 请求体超过 `node.http.maxMessageSize` | 通常由 `SizeLimitHandler` 返回 HTTP 413 `Payload Too Large` |
-| 请求体不是合法 JSON / 字段类型不符 | `{"Error": "class org.tron.json.JSONException : <解析器信息>"}` 或 `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <解码器信息>"}` |
-| `owner_address` 不是 21 字节合法地址 | `{"Error": "class org.tron.core.exception.ContractValidateException : Invalid address"}` |
-| `owner_address` 在链上不存在 | `{"Error": "class org.tron.core.exception.ContractValidateException : Account[<addr>] does not exist"}` |
-| `receiver_address == owner_address` | `{"Error": "class org.tron.core.exception.ContractValidateException : receiverAddress must not be the same as ownerAddress"}` |
-| `receiver_address` 不是 21 字节合法地址 | `{"Error": "class org.tron.core.exception.ContractValidateException : Invalid receiverAddress"}` |
-| 设了 `receiver_address` 但 `AllowTvmConstantinople=0` 且接收方账户不存在 | `{"Error": "class org.tron.core.exception.ContractValidateException : Receiver Account[<addr>] does not exist"}` |
-| 设了 `receiver_address` 但 owner→receiver 没有代理记录 | `{"Error": "class org.tron.core.exception.ContractValidateException : delegated Resource does not exist"}` |
-| 代理解冻 `BANDWIDTH` 但代理记录中带宽冻结额为 0 | `{"Error": "class org.tron.core.exception.ContractValidateException : no delegatedFrozenBalance(BANDWIDTH)"}` |
-| 代理解冻 `ENERGY` 但代理记录中能量冻结额为 0 | `{"Error": "class org.tron.core.exception.ContractValidateException : no delegateFrozenBalance(Energy)"}` |
-| 接收方记录的已接收代理冻结余额（sun）低于本笔代理的冻结余额；在 `AllowTvmConstantinople=0`，或 `AllowTvmSolidity059!=1` 且接收方存在并且不是合约时检查 | `{"Error": "class org.tron.core.exception.ContractValidateException : AcquiredDelegatedFrozenBalanceFor<Resource>[<X>] < delegated<Resource>[<Y>]"}` |
-| 代理解冻但代理尚未到期 | `{"Error": "class org.tron.core.exception.ContractValidateException : It's not time to unfreeze."}` |
-| 自解冻 `BANDWIDTH` 但账户没有 BANDWIDTH 冻结 | `{"Error": "class org.tron.core.exception.ContractValidateException : no frozenBalance(BANDWIDTH)"}` |
-| 自解冻 `BANDWIDTH` 但全部记录都未到期 | `{"Error": "class org.tron.core.exception.ContractValidateException : It's not time to unfreeze(BANDWIDTH)."}` |
-| 自解冻 `ENERGY` 但账户没有 ENERGY 冻结 | `{"Error": "class org.tron.core.exception.ContractValidateException : no frozenBalance(Energy)"}` |
-| 自解冻 `ENERGY` 但尚未到期 | `{"Error": "class org.tron.core.exception.ContractValidateException : It's not time to unfreeze(Energy)."}` |
-| 自解冻 `TRON_POWER`（仅当 `AllowNewResourceModel` 已开启）但账户没有 TronPower 冻结 / 尚未到期 | `{"Error": "class org.tron.core.exception.ContractValidateException : no frozenBalance(TronPower)"}` 或 `... It's not time to unfreeze(TronPower).` |
-| `resource` 取值非法 | `{"Error": "class org.tron.core.exception.ContractValidateException : ResourceCode error.valid ResourceCode[BANDWIDTH、Energy]"}`（启用 `AllowNewResourceModel` 时为 `... [BANDWIDTH、Energy、TRON_POWER]`） |
-| 其他异常 | `{"Error": "<exceptionClass> : <message>"}` |
+| 请求体超过 [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413，或 HTTP 200 且响应体包含 `Error` 字段 |
+| JSON 请求体格式错误 | `{"Error": "INVALID JSON body"}` |
+| URL 编码的表单格式错误 | `{"Error": "INVALID form body"}` |
+| Protobuf 解码失败，例如 `resource` 的名称或编号无法识别 | `{"Error": "<decoder message>"}` |
+| `Permission_id` 未通过 32 位整数校验 | `{"Error": "invalid Permission_id: expect a 32-bit integer"}` |
+| `owner_address` 不是有效的 21 字节地址 | `{"Error": "Invalid address"}` |
+| `owner_address` 对应的账户在链上不存在 | `{"Error": "Account[<addr>] does not exist"}` |
+| `receiver_address == owner_address` | `{"Error": "receiverAddress must not be the same as ownerAddress"}` |
+| `receiver_address` 不是有效的 21 字节地址 | `{"Error": "Invalid receiverAddress"}` |
+| 已设置 `receiver_address`，但 `AllowTvmConstantinople=0` 且接收方账户不存在 | `{"Error": "Receiver Account[<addr>] does not exist"}` |
+| 已设置 `receiver_address`，但没有从出借方到该接收方的资源代理记录 | `{"Error": "delegated Resource does not exist"}` |
+| 解冻已代理的 `BANDWIDTH` 时，代理记录中的带宽冻结金额为 0 | `{"Error": "no delegatedFrozenBalance(BANDWIDTH)"}` |
+| 解冻已代理的 `ENERGY` 时，代理记录中的能量冻结金额为 0 | `{"Error": "no delegateFrozenBalance(Energy)"}` |
+| 接收方账户中记录的受托冻结金额小于代理金额。此项检查适用于 `AllowTvmConstantinople=0` 的情况，也适用于 `AllowTvmSolidity059!=1` 且接收方为已存在的非合约账户的情况 | `{"Error": "AcquiredDelegatedFrozenBalanceFor<Resource>[<X>] < delegated<Resource>[<Y>]"}` |
+| 解冻已代理的资源时，代理尚未到期 | `{"Error": "It's not time to unfreeze."}` |
+| 解冻自身的 `BANDWIDTH` 时，账户没有对应的冻结记录 | `{"Error": "no frozenBalance(BANDWIDTH)"}` |
+| 解冻自身的 `BANDWIDTH` 时，所有冻结记录均未到期 | `{"Error": "It's not time to unfreeze(BANDWIDTH)."}` |
+| 解冻自身的 `ENERGY` 时，账户没有对应的冻结记录 | `{"Error": "no frozenBalance(Energy)"}` |
+| 解冻自身的 `ENERGY` 时，冻结尚未到期 | `{"Error": "It's not time to unfreeze(Energy)."}` |
+| 启用新资源模型后，账户没有为获取 TRON Power 而冻结的 TRX | `{"Error": "no frozenBalance(TronPower)"}` |
+| 用于获取 TRON Power 的质押尚未到期 | `{"Error": "It's not time to unfreeze(TronPower)."}` |
+| 解冻已代理的质押时选择了 `resource = TRON_POWER`，或在未启用新资源模型时为自己的质押选择了该资源类型 | `{"Error": "ResourceCode error.valid ResourceCode[BANDWIDTH、Energy]"}` |
+| 服务器内部异常 | `{"Error": "internal server error"}` |

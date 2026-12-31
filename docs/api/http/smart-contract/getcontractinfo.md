@@ -2,13 +2,13 @@
 
 获取合约的完整运行时信息（包含 runtime code、状态、能量信息）。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/GetContractInfoServlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/GetContractInfoServlet.java`
 - Method：`GET` / `POST`
 - Response：`protocol.SmartContractDataWrapper`（`smart_contract.proto`）
 
 ## 请求参数
 
-GET 从 URL 查询参数读取以下字段；POST 从 JSON 请求体读取。
+GET 从 URL 查询参数读取以下字段。POST 接受 JSON 请求体或 `application/x-www-form-urlencoded` 表单。
 
 | 字段 | 方法 | 类型 | 必填 | 说明 |
 |---|---|---|---|---|
@@ -37,14 +37,24 @@ curl --request POST \
 | `runtimecode` | string(hex) | 链上运行时字节码（proto 字段名无下划线） |
 | `contract_state` | ContractState | 合约状态：`energy_usage`、`energy_factor`、`update_cycle` |
 
-响应示例（Nile TetherToken）：
+响应示例（Nile TetherToken，仅展示一个 ABI 条目，字节码仅展示部分内容）：
 
 ```json
 {
   "smart_contract": {
     "origin_address": "4165fa68800fff5a10346d1a3aa1fb2ce92f2e2971",
     "contract_address": "41eca9bc828a3005b9a3b909f2cc5c2a54794de05f",
-    "abi": { "entrys": [/* 46 entries */] },
+    "abi": {
+      "entrys": [
+        {
+          "outputs": [{ "type": "string" }],
+          "constant": true,
+          "name": "name",
+          "stateMutability": "View",
+          "type": "Function"
+        }
+      ]
+    },
     "bytecode": "60806040526000600260146101000a81548160ff021916908315150217905550...",
     "name": "TetherToken",
     "origin_energy_limit": 1000000000,
@@ -66,8 +76,10 @@ curl --request POST \
 
 | 方法 | 触发条件 | 响应 |
 |---|---|---|
-| GET / POST | 请求体超过 `node.http.maxMessageSize` | 通常由 `SizeLimitHandler` 返回 HTTP 413 `Payload Too Large` |
-| GET / POST | `value` 不是合法 base58check（`visible=true`） | 仅当输入恰好为 34 个字符时，非 base58 字符才会抛出 `{"Error": "class java.lang.IllegalArgumentException : <详情>"}`。输入长度错误、校验和错误或解码后的地址无效时，`Util.getHexAddress` 返回空 hex 字符串，因此查询不到合约并返回 `{}` |
-| GET / POST | `value` 不是合法 hex（`visible=false`） | `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <详情>"}` |
-| POST | 请求体不是合法 JSON（POST） | `{"Error": "class org.tron.json.JSONException : <解析器信息>"}` |
-| GET / POST | 其他异常 | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | 请求体超过 [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413，或 HTTP 200 且响应体包含 `Error` 字段 |
+| GET / POST | `visible=true`，且长度为 34 个字符的 `value` 含有非法 Base58 字符 | `{"Error": "INVALID address"}` |
+| GET / POST | `visible=true`，且 `value` 长度不正确、校验和错误或解码后的地址无效 | `{}` |
+| GET / POST | `value` 无法按十六进制解码（`visible=false`） | `{"Error": "<line>:<column>: INVALID hex String"}` |
+| POST | JSON 请求体格式错误 | `{"Error": "INVALID JSON body"}` |
+| POST | URL 编码的表单格式错误 | `{"Error": "INVALID form body"}` |
+| GET / POST | 服务器内部异常 | `{"Error": "internal server error"}` |

@@ -2,11 +2,13 @@
 
 修改账户的 owner / witness / active 权限（多签配置）。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/AccountPermissionUpdateServlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/AccountPermissionUpdateServlet.java`
 - Method：`POST`
 - Contract：`protocol.AccountPermissionUpdateContract`（`account_contract.proto`）
 
 ## 请求参数
+
+节点校验请求时，发起账户的余额必须足以支付当前的权限更新费用（[`getUpdateAccountPermissionFee`](../witness-and-governance/getchainparameters.md)）。节点在交易执行时扣除该费用。
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
@@ -14,7 +16,7 @@
 | `owner` | Permission | 是 | owner 权限（type=Owner，id=0；不能为空） |
 | `witness` | Permission | 否 | 超级代表权限（type=Witness，id=1）；只有 SR 账户填 |
 | `actives` | repeated Permission | 是 | active 权限列表（type=Active，id 从 2 开始） |
-| `Permission_id` | int32 | 否 | 当前签名所用权限 ID |
+| `Permission_id` | int32 | 否 | 当前签名所用权限 ID。参见[通用约定](../index.md#common-conventions) |
 | `visible` | bool | 否 | 地址格式 |
 
 `Permission` 字段（`Tron.proto`）：
@@ -111,30 +113,34 @@ curl --request POST \
 
 | 触发条件 | 响应 |
 |---|---|
-| 请求体超过 `node.http.maxMessageSize` | 通常由 `SizeLimitHandler` 返回 HTTP 413 `Payload Too Large` |
-| 请求体不是合法 JSON / 字段类型不符 | `{"Error": "class org.tron.json.JSONException : <解析器信息>"}` 或 `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <解码器信息>"}` |
-| `AllowMultiSign` 提案未开启 | `{"Error": "class org.tron.core.exception.ContractValidateException : multi sign is not allowed, need to be opened by the committee"}` |
-| `owner_address` 不是 21 字节合法地址 | `{"Error": "class org.tron.core.exception.ContractValidateException : invalidate ownerAddress"}` |
-| `owner_address` 在链上不存在 | `{"Error": "class org.tron.core.exception.ContractValidateException : ownerAddress account does not exist"}` |
-| 缺失 `owner` 权限 | `{"Error": "class org.tron.core.exception.ContractValidateException : owner permission is missed"}` |
-| SR 账户缺失 `witness` 权限 | `{"Error": "class org.tron.core.exception.ContractValidateException : witness permission is missed"}` |
-| 非 SR 账户却设置了 `witness` 权限 | `{"Error": "class org.tron.core.exception.ContractValidateException : account isn't witness can't set witness permission"}` |
-| 缺失 `actives` 权限 | `{"Error": "class org.tron.core.exception.ContractValidateException : active permission is missed"}` |
-| `actives` 数量超过 8 | `{"Error": "class org.tron.core.exception.ContractValidateException : active permission is too many"}` |
-| `owner.type != Owner` | `{"Error": "class org.tron.core.exception.ContractValidateException : owner permission type is error"}` |
-| `witness.type != Witness` | `{"Error": "class org.tron.core.exception.ContractValidateException : witness permission type is error"}` |
-| `actives[i].type != Active` | `{"Error": "class org.tron.core.exception.ContractValidateException : active permission type is error"}` |
-| `Permission.keys` 数量超过 `getTotalSignNum()`（默认 5） | `{"Error": "class org.tron.core.exception.ContractValidateException : number of keys in permission should not be greater than <N>"}` |
-| `Permission.keys` 为空 | `{"Error": "class org.tron.core.exception.ContractValidateException : key's count should be greater than 0"}` |
-| `witness` 权限的 keys 不为 1 | `{"Error": "class org.tron.core.exception.ContractValidateException : Witness permission's key count should be 1"}` |
-| `Permission.threshold <= 0` | `{"Error": "class org.tron.core.exception.ContractValidateException : permission's threshold should be greater than 0"}` |
-| `Permission.permission_name` 长度超过 32 个 UTF-16 代码单元（Java `String.length()`） | `{"Error": "class org.tron.core.exception.ContractValidateException : permission's name is too long"}` |
-| `Permission.parent_id != 0` | `{"Error": "class org.tron.core.exception.ContractValidateException : permission's parent should be owner"}` |
-| `keys` 中存在重复地址 | `{"Error": "class org.tron.core.exception.ContractValidateException : address should be distinct in permission <Owner\|Witness\|Active>"}` |
-| `keys[i].address` 不是 21 字节合法地址 | `{"Error": "class org.tron.core.exception.ContractValidateException : key is not a validate address"}` |
-| `keys[i].weight <= 0` | `{"Error": "class org.tron.core.exception.ContractValidateException : key's weight should be greater than 0"}` |
-| `Permission.threshold` 大于 `keys.weight` 之和 | `{"Error": "class org.tron.core.exception.ContractValidateException : sum of all key's weight should not be less than threshold in permission <Owner\|Witness\|Active>"}` |
-| owner / witness 权限设置了非空 `operations` | `{"Error": "class org.tron.core.exception.ContractValidateException : <Owner\|Witness> permission needn't operations"}` |
-| `active.operations` 长度不为 32 字节 | `{"Error": "class org.tron.core.exception.ContractValidateException : operations size must 32"}` |
-| `active.operations` 中包含未注册的合约类型位 | `{"Error": "class org.tron.core.exception.ContractValidateException : <i> isn't a validate ContractType"}` |
-| 其他异常 | `{"Error": "<exceptionClass> : <message>"}` |
+| 请求体超过 [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413，或 HTTP 200 且响应体包含 `Error` 字段 |
+| JSON 请求体格式错误 | `{"Error": "INVALID JSON body"}` |
+| URL 编码的表单格式错误 | `{"Error": "INVALID form body"}` |
+| Protobuf 字段解码失败 | `{"Error": "<decoder message>"}` |
+| `Permission_id` 未通过 32 位整数校验 | `{"Error": "invalid Permission_id: expect a 32-bit integer"}` |
+| `AllowMultiSign` 提案未开启 | `{"Error": "multi sign is not allowed, need to be opened by the committee"}` |
+| `owner_address` 不是 21 字节合法地址 | `{"Error": "invalidate ownerAddress"}` |
+| `owner_address` 对应的账户在链上不存在 | `{"Error": "ownerAddress account does not exist"}` |
+| 缺失 `owner` 权限 | `{"Error": "owner permission is missed"}` |
+| SR 账户缺失 `witness` 权限 | `{"Error": "witness permission is missed"}` |
+| 非 SR 账户却设置了 `witness` 权限 | `{"Error": "account isn't witness can't set witness permission"}` |
+| 缺失 `actives` 权限 | `{"Error": "active permission is missed"}` |
+| `actives` 数量超过 8 | `{"Error": "active permission is too many"}` |
+| `owner.type != Owner` | `{"Error": "owner permission type is error"}` |
+| `witness.type != Witness` | `{"Error": "witness permission type is error"}` |
+| `actives[i].type != Active` | `{"Error": "active permission type is error"}` |
+| `Permission.keys` 数量超过 `getTotalSignNum()`（默认 5） | `{"Error": "number of keys in permission should not be greater than <N>"}` |
+| `Permission.keys` 为空 | `{"Error": "key's count should be greater than 0"}` |
+| `witness` 权限的 `keys` 数量不为 1 | `{"Error": "Witness permission's key count should be 1"}` |
+| `Permission.threshold <= 0` | `{"Error": "permission's threshold should be greater than 0"}` |
+| `Permission.permission_name` 长度超过 32 个 UTF-16 代码单元（Java `String.length()`） | `{"Error": "permission's name is too long"}` |
+| `Permission.parent_id != 0` | `{"Error": "permission's parent should be owner"}` |
+| `keys` 中存在重复地址 | `{"Error": "address should be distinct in permission <Owner|Witness|Active>"}` |
+| `keys[i].address` 不是 21 字节合法地址 | `{"Error": "key is not a validate address"}` |
+| `keys[i].weight <= 0` | `{"Error": "key's weight should be greater than 0"}` |
+| `Permission.threshold` 大于 `keys.weight` 之和 | `{"Error": "sum of all key's weight should not be less than threshold in permission <Owner|Witness|Active>"}` |
+| owner / witness 权限设置了非空 `operations` | `{"Error": "<Owner|Witness> permission needn't operations"}` |
+| `active.operations` 长度不为 32 字节 | `{"Error": "operations size must 32"}` |
+| `active.operations` 中包含未注册的合约类型位 | `{"Error": "<i> isn't a validate ContractType"}` |
+| 校验时发起账户余额低于 `getUpdateAccountPermissionFee` 指定的费用 | `Error` 包含 `insufficient balance`，并列出账户余额和所需费用 |
+| 服务器内部异常 | `{"Error": "internal server error"}` |

@@ -1,8 +1,8 @@
 # /wallet/createaccount
 
-创建一个新账户的未签名交易。被动激活：付费方（owner_address）支付激活费用，新账户地址（account_address）即被创建。
+构造一笔用于创建新账户的未签名交易。新账户以被动方式激活。交易执行时，由付费方（`owner_address`）支付激活费用，并在指定地址（`account_address`）创建新账户。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/CreateAccountServlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/CreateAccountServlet.java`
 - Method：`POST`
 - Contract：`protocol.AccountCreateContract`（`account_contract.proto`）
 
@@ -12,8 +12,8 @@
 |---|---|---|---|
 | `owner_address` | string | 是 | 付费方地址 |
 | `account_address` | string | 是 | 待创建的新账户地址 |
-| `type` | enum | 否 | 账户类型，可使用数字（`0`=Normal、`1`=AssetIssue、`2`=Contract）或 Protobuf 枚举名（`Normal`、`AssetIssue`、`Contract`）；默认 `Normal` |
-| `Permission_id` | int32 | 否 | 多签权限 ID |
+| `type` | enum | 否 | Protobuf 解析器接受枚举名称或对应的数字，可选值为 `Normal`（`0`，默认值）、`AssetIssue`（`1`）和 `Contract`（`2`）。只有 `Normal` 类型的账户创建交易才能进入交易池 |
+| `Permission_id` | int32 | 否 | 多签权限 ID。参见[通用约定](../index.md#common-conventions) |
 | `visible` | bool | 否 | 地址格式 |
 
 示例：
@@ -33,7 +33,9 @@ curl --request POST \
 
 ## 响应
 
-返回未签名 `protocol.Transaction`（包含 `txID`、`raw_data`、`raw_data_hex`，`signature` 为空）。需要本地签名后再调用 `/wallet/broadcasttransaction` 或 `/wallet/broadcasthex`。
+返回未签名的 `protocol.Transaction`，包含 `txID`、`raw_data` 和 `raw_data_hex`，不包含 `signature`。在本地签名后，通过 [`/wallet/broadcasttransaction`](../tx-build-and-broadcast/broadcasttransaction.md) 或 [`/wallet/broadcasthex`](../tx-build-and-broadcast/broadcasthex.md) 广播交易。
+
+广播 `type` 为 `AssetIssue` 或 `Contract` 的交易时，节点会返回 `CONTRACT_VALIDATE_ERROR`。如需部署智能合约，请使用 [`/wallet/deploycontract`](../smart-contract/deploycontract.md)。
 
 响应示例（`txID`、`ref_block_bytes`、`ref_block_hash`、`expiration`、`timestamp`、`raw_data_hex` 由当前节点高度决定，每次调用都会变化）：
 
@@ -69,11 +71,14 @@ curl --request POST \
 
 | 触发条件 | 响应 |
 |---|---|
-| 请求体超过 `node.http.maxMessageSize` | 通常由 `SizeLimitHandler` 返回 HTTP 413 `Payload Too Large` |
-| 请求体不是合法 JSON / 字段类型不符 | `{"Error": "class org.tron.json.JSONException : <解析器信息>"}` 或 `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <解码器信息>"}` |
-| `owner_address` 不是 21 字节合法地址 | `{"Error": "class org.tron.core.exception.ContractValidateException : Invalid ownerAddress"}` |
-| `owner_address` 在链上不存在 | `{"Error": "class org.tron.core.exception.ContractValidateException : Account[<addr>] not exists"}` |
-| `owner_address` 余额不足以支付激活费用 | `{"Error": "class org.tron.core.exception.ContractValidateException : Validate CreateAccountActuator error, insufficient fee."}` |
-| `account_address` 不是 21 字节合法地址 | `{"Error": "class org.tron.core.exception.ContractValidateException : Invalid account address"}` |
-| `account_address` 已存在 | `{"Error": "class org.tron.core.exception.ContractValidateException : Account has existed"}` |
-| 其他异常 | `{"Error": "<exceptionClass> : <message>"}` |
+| 请求体超过 [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413，或 HTTP 200 且响应体包含 `Error` 字段 |
+| JSON 请求体格式错误 | `{"Error": "INVALID JSON body"}` |
+| URL 编码的表单格式错误 | `{"Error": "INVALID form body"}` |
+| Protobuf 字段解码失败 | `{"Error": "<decoder message>"}` |
+| `Permission_id` 未通过 32 位整数校验 | `{"Error": "invalid Permission_id: expect a 32-bit integer"}` |
+| `owner_address` 不是 21 字节合法地址 | `{"Error": "Invalid ownerAddress"}` |
+| `owner_address` 对应的账户在链上不存在 | `{"Error": "Account[<addr>] not exists"}` |
+| `owner_address` 余额不足以支付激活费用 | `{"Error": "Validate CreateAccountActuator error, insufficient fee."}` |
+| `account_address` 不是 21 字节合法地址 | `{"Error": "Invalid account address"}` |
+| `account_address` 已存在 | `{"Error": "Account has existed"}` |
+| 服务器内部异常 | `{"Error": "internal server error"}` |

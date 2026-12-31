@@ -55,12 +55,14 @@ energy 用量的 hex 编码：
 
 | 触发条件 | 错误码 | message |
 |---|---|---|
+| `params[0]` 为 `null` | `-32602` | `invalid params` |
 | `from` 非法 hex / 长度不对 | `-32602` | 透传 `addressCompatibleToByteArray` 异常 message |
 | `to` 非法 hex / 长度不对 | `-32602` | 透传 `addressCompatibleToByteArray` 异常 message |
 | `to` 为空，且解析后的 calldata 缺失、为 `""` 或为 `"0x"`（`input` 非 null 时优先于 `data`） | `-32600` | `invalid json request` |
 | `to` 不是合约且 `value` 未传 | `-32600` | `invalid json request: invalid value` |
 | 合约校验失败（`ContractValidateException`） | `-32600` | 透传 message（fallback `invalid contract`） |
-| EVM 执行 `REVERT` | `-32000` | 执行信息；只有 `Error(string)` 原因可解码、非空，且其 ABI 数据不超过 4096 字节时，才会追加该原因。非空 revert 数据以 hex 形式返回在 `error.data` 中；没有数据时，`error.data` 使用默认字符串 `"{}"` |
+| 合约执行返回 `REVERT` | `3` | `REVERT opcode executed`。如果 ABI 数据（不含 `Error(string)` 的选择器）不超过 4096 字节，且节点能从中解码出非空的 `Error(string)` 回滚原因，则会在消息末尾追加 `: <reason>`。`error.data` 为十六进制编码的回滚数据，数据为空时为 `"0x"` |
+| 合约执行失败但未返回 `REVERT`（如能量耗尽） | `-32000` | 合约执行错误信息。若有返回数据，`error.data` 为其十六进制编码，否则为默认字符串 `"{}"` |
 | `input` 不是严格 hex | `-32602` | 透传 `JsonRpcApiUtil.requireValidHex` 校验信息 |
 | `data` 不是合法的宽松 hex | `-32602` | 透传 `JsonRpcApiUtil.requireValidHex` 校验信息 |
 | 普通转账路径上的 `value` 不是合法的非负 hex long | `-32602` | `invalid param value: invalid hex number` 或 `invalid param value: negative` |

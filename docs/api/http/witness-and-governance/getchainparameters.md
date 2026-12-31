@@ -2,7 +2,7 @@
 
 获取所有链参数当前值。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/GetChainParametersServlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/GetChainParametersServlet.java`
 - Method：`GET` / `POST`
 - Response：`protocol.ChainParameters`
 
@@ -27,9 +27,16 @@ curl --request POST \
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
-| `chainParameter` | repeated {key, value} | 链参数键值列表 |
+| `chainParameter` | `repeated {key, value}` | 链参数列表。省略 `value` 表示该参数的值为 `0`。 |
 
-参数 key 对应提案中可设置的参数编号（如 `getMaintenanceTimeInterval`、`getEnergyFee` 等）。
+每个 `key` 标识一个链参数。下表列出部分链参数及其数字编号。通过 [`/wallet/proposalcreate`](proposalcreate.md) 创建提案时，请将相应的编号填入 `parameters[].key`。
+
+| 编号 | 响应中的参数名 | 作用 |
+|---|---|---|
+| 100 | `getAllowStrictEcdsaValidation` | `0 → 1` 启用严格的 ECDSA 校验，适用于区块签名、交易签名以及 TVM 预编译合约中的签名恢复。[`getsignweight`](../tx-build-and-broadcast/getsignweight.md) 和 [`getapprovedlist`](../tx-build-and-broadcast/getapprovedlist.md) 始终采用严格校验。 |
+| 101 | `getCloseExchange` | `0 → 1` 禁止创建 Bancor 交易对、注入流动性和兑换资产。`1 → 2` 进一步禁止撤出流动性。该参数为 `0` 时，只有 `getAllowHardenExchangeCalculation`（编号 `98`）为 `1` 才能兑换资产。 |
+| 103 | `getAllowTvmVotePowerOptimization` | `0 → 1` 调整 TVM 在启用 `getAllowNewResourceModel` 时记录合约已有投票权的方式。 |
+| 104 | `getAllowTvmResourceOptimization` | `0 → 1` 调整 TVM 的执行超时检查、投票校验和资源核算规则。 |
 
 响应示例（Nile，节选前 8 项；完整列表取决于节点版本）：
 
@@ -44,7 +51,6 @@ curl --request POST \
     { "key": "getWitnessPayPerBlock",             "value": 8000000 },
     { "key": "getWitnessStandbyAllowance",        "value": 100000000 },
     { "key": "getCreateNewAccountFeeInSystemContract", "value": 1000000 }
-    /* ... 其余参数 */
   ]
 }
 ```
@@ -53,5 +59,5 @@ curl --request POST \
 
 | 方法 | 触发条件 | 响应 |
 |---|---|---|
-| GET / POST | 请求体超过 `node.http.maxMessageSize` | 通常由 `SizeLimitHandler` 返回 HTTP 413 `Payload Too Large` |
-| GET / POST | 节点内部异常（读取 DynamicProperties 失败） | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | 请求体超过 [`node.http.maxMessageSize`](../index.md#request-limits) | 由公共处理程序返回 HTTP 413 |
+| GET / POST | 服务器内部异常 | `{"Error": "internal server error"}` |
