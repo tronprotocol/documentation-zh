@@ -1,19 +1,19 @@
 # /wallet/getassetissuebyname
 
-按 token 名查询单个 TRC-10。**注意**：自 `ALLOW_SAME_TOKEN_NAME` 提案后，name 不再唯一，调用此接口在重名时会报错；推荐用 [`/wallet/getassetissuebyid`](getassetissuebyid.md) 或 [`/wallet/getassetissuelistbyname`](getassetissuelistbyname.md)。
+按代币名称查询单个 TRC-10。**注意**：自 `ALLOW_SAME_TOKEN_NAME` 提案后，name 不再唯一，调用此接口在重名时会报错；推荐用 [`/wallet/getassetissuebyid`](getassetissuebyid.md) 或 [`/wallet/getassetissuelistbyname`](getassetissuelistbyname.md)。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/GetAssetIssueByNameServlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/GetAssetIssueByNameServlet.java`
 - Method：`GET` / `POST`
 - 支持固化接口：`/walletsolidity/getassetissuebyname`
 
 ## 请求参数
 
-GET 从 URL 查询参数读取以下字段；POST 从 JSON 请求体读取。
+GET 从 URL 查询参数读取以下字段。POST 接受 JSON 请求体或 `application/x-www-form-urlencoded` 表单。
 
 | 字段 | 方法 | 类型 | 必填 | 说明 |
 |---|---|---|---|---|
-| `value` | GET | string | 是 | token 名（hex 编码 UTF-8） |
-| `value` | POST | string | 否 | token 名；省略时使用空值，`visible=false` 时通常返回 `{}` |
+| `value` | GET | string | 是 | 代币名称。`visible=false` 时使用 UTF-8 字节的十六进制表示，`visible=true` 时使用明文 |
+| `value` | POST | string | 否 | 编码方式与 GET 相同。在 `visible=false` 时省略该字段会返回 `{}` |
 | `visible` | GET / POST | bool | 否 | 地址、文本字段格式 |
 
 示例：
@@ -34,7 +34,7 @@ curl --request POST \
 
 返回 `protocol.AssetIssueContract`，字段同 [`/wallet/createassetissue`](createassetissue.md) 请求体。
 
-响应示例（Nile token name `303044696365` 解码为 `00Dice`）：
+响应示例（Nile 代币名称 `303044696365` 解码为 `00Dice`）：
 
 ```json
 {
@@ -59,8 +59,9 @@ curl --request POST \
 
 | 方法 | 触发条件 | 响应 |
 |---|---|---|
-| GET / POST | 请求体超过 `node.http.maxMessageSize` | 通常由 `SizeLimitHandler` 返回 HTTP 413 `Payload Too Large` |
-| GET / POST | `value` 不是合法 hex | `{"Error": "class org.bouncycastle.util.encoders.DecoderException : exception decoding Hex string: <详情>"}` |
-| GET / POST | 重名 token 数量 > 1（`ALLOW_SAME_TOKEN_NAME` 提案后） | `{"Error": "class org.tron.core.exception.NonUniqueObjectException : To get more than one asset, please use getAssetIssueById syntax"}` |
-| POST | 请求体不是合法 JSON（POST） | `{"Error": "class org.tron.json.JSONException : <解析器信息>"}` |
-| GET / POST | 其他异常 | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | 请求体超过 [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413，或 HTTP 200 且响应体包含 `Error` 字段 |
+| GET / POST | `value` 无法按十六进制解码（`visible=false`）或缺失（`visible=true`） | `{"Error": "internal server error"}` |
+| GET / POST | 启用 `ALLOW_SAME_TOKEN_NAME` 后，存在多个同名代币 | `{"Error": "To get more than one asset, please use getAssetIssueById syntax"}` |
+| POST | JSON 请求体格式错误 | `{"Error": "INVALID JSON body"}` |
+| POST | URL 编码的表单格式错误 | `{"Error": "INVALID form body"}` |
+| GET / POST | 服务器内部异常 | `{"Error": "internal server error"}` |

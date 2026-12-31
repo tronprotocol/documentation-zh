@@ -39,4 +39,5 @@ curl -X POST http://127.0.0.1:8545/jsonrpc \
 
 | 触发条件 | 错误码 | message |
 |---|---|---|
+| 过滤器 ID（`params[0]`）为 `null` | `-32602` | `invalid params` |
 | filter ID 不存在 / 已被过期清理移除 / 属于另一端口 | `-32000` | `filter not found` |

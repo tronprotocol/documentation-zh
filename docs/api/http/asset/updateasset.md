@@ -1,8 +1,8 @@
 # /wallet/updateasset
 
-修改 TRC-10 token 的描述、URL 及带宽限额（仅发行方）。
+修改 TRC-10 代币的描述、URL 及带宽限额（仅发行方）。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/UpdateAssetServlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/UpdateAssetServlet.java`
 - Method：`POST`
 - Contract：`protocol.UpdateAssetContract`（`asset_issue_contract.proto`）
 
@@ -14,8 +14,8 @@
 | `description` | string | 否 | 新描述（hex UTF-8） |
 | `url` | string | 是 | 新 URL（hex UTF-8）；省略时默认为空值并导致 URL 校验失败 |
 | `new_limit` | int64 | 否 | 单账户免费带宽限额 |
-| `new_public_limit` | int64 | 否 | token 公共免费带宽限额 |
-| `Permission_id` | int32 | 否 | 多签权限 ID |
+| `new_public_limit` | int64 | 否 | 代币公共免费带宽限额 |
+| `Permission_id` | int32 | 否 | 多签权限 ID。参见[通用约定](../index.md#common-conventions) |
 | `visible` | bool | 否 | 地址、文本字段格式 |
 
 示例：
@@ -75,15 +75,18 @@ curl --request POST \
 
 | 触发条件 | 响应 |
 |---|---|
-| 请求体超过 `node.http.maxMessageSize` | 通常由 `SizeLimitHandler` 返回 HTTP 413 `Payload Too Large` |
-| 请求体不是合法 JSON / 字段类型不符 | `{"Error": "class org.tron.json.JSONException : <解析器信息>"}` 或 `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <解码器信息>"}` |
-| `owner_address` 非法 | `{"Error": "class org.tron.core.exception.ContractValidateException : Invalid ownerAddress"}` |
-| 账户不存在 | `{"Error": "... : Account does not exist"}` |
-| 该账户没有发行过 token（V1） | `{"Error": "... : Account has not issued any asset"}` |
-| AssetIssueStore 中 token 不存在（V1） | `{"Error": "... : Asset is not existed in AssetIssueStore"}` |
-| AssetIssueV2Store 中 token 不存在 | `{"Error": "... : Asset is not existed in AssetIssueV2Store"}` |
-| `url` 非法 | `{"Error": "... : Invalid url"}` |
-| `description` 非法 | `{"Error": "... : Invalid description"}` |
-| `new_limit` 非法 | `{"Error": "... : Invalid FreeAssetNetLimit"}` |
-| `new_public_limit` 非法 | `{"Error": "... : Invalid PublicFreeAssetNetLimit"}` |
-| 其他异常 | `{"Error": "<exceptionClass> : <message>"}` |
+| 请求体超过 [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413，或 HTTP 200 且响应体包含 `Error` 字段 |
+| JSON 请求体格式错误 | `{"Error": "INVALID JSON body"}` |
+| URL 编码的表单格式错误 | `{"Error": "INVALID form body"}` |
+| Protobuf 字段解码失败 | `{"Error": "<decoder message>"}` |
+| `Permission_id` 未通过 32 位整数校验 | `{"Error": "invalid Permission_id: expect a 32-bit integer"}` |
+| `owner_address` 非法 | `{"Error": "Invalid ownerAddress"}` |
+| 账户不存在 | `{"Error": "Account does not exist"}` |
+| 账户未发行过代币 | `{"Error": "Account has not issued any asset"}` |
+| AssetIssueStore 中不存在该代币（V1） | `{"Error": "Asset is not existed in AssetIssueStore"}` |
+| AssetIssueV2Store 中不存在该代币 | `{"Error": "Asset is not existed in AssetIssueV2Store"}` |
+| `url` 非法 | `{"Error": "Invalid url"}` |
+| `description` 非法 | `{"Error": "Invalid description"}` |
+| `new_limit` 非法 | `{"Error": "Invalid FreeAssetNetLimit"}` |
+| `new_public_limit` 非法 | `{"Error": "Invalid PublicFreeAssetNetLimit"}` |
+| 服务器内部异常 | `{"Error": "internal server error"}` |

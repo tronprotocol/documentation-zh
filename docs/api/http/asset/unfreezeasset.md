@@ -1,8 +1,8 @@
 # /wallet/unfreezeasset
 
-解冻发行方在 `frozen_supply` 中冻结的 token 份额（仅 TRC-10 发行方调用，到期后才能成功）。
+解冻发行方在 `frozen_supply` 中冻结的代币份额（仅 TRC-10 发行方调用，到期后才能成功）。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/UnFreezeAssetServlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/UnFreezeAssetServlet.java`
 - Method：`POST`
 - Contract：`protocol.UnfreezeAssetContract`（`asset_issue_contract.proto`）
 
@@ -11,7 +11,7 @@
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
 | `owner_address` | string | 是 | TRC-10 发行方地址 |
-| `Permission_id` | int32 | 否 | 多签权限 ID |
+| `Permission_id` | int32 | 否 | 多签权限 ID。参见[通用约定](../index.md#common-conventions) |
 | `visible` | bool | 否 | 地址格式 |
 
 示例：
@@ -63,11 +63,14 @@ curl --request POST \
 
 | 触发条件 | 响应 |
 |---|---|
-| 请求体超过 `node.http.maxMessageSize` | 通常由 `SizeLimitHandler` 返回 HTTP 413 `Payload Too Large` |
-| 请求体不是合法 JSON / 字段类型不符 | `{"Error": "class org.tron.json.JSONException : <解析器信息>"}` 或 `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <解码器信息>"}` |
-| `owner_address` 非法 | `{"Error": "class org.tron.core.exception.ContractValidateException : Invalid address"}` |
-| owner 账户不存在 | `{"Error": "... : Account[<address>] does not exist"}` |
-| 没有任何冻结供应（`frozen_supply` 为空） | `{"Error": "... : no frozen supply balance"}` |
-| 该账户从未发行过 token | `{"Error": "... : this account has not issued any asset"}` |
-| 没有任何冻结到期 | `{"Error": "... : It's not time to unfreeze asset supply"}` |
-| 其他异常 | `{"Error": "<exceptionClass> : <message>"}` |
+| 请求体超过 [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413，或 HTTP 200 且响应体包含 `Error` 字段 |
+| JSON 请求体格式错误 | `{"Error": "INVALID JSON body"}` |
+| URL 编码的表单格式错误 | `{"Error": "INVALID form body"}` |
+| Protobuf 字段解码失败 | `{"Error": "<decoder message>"}` |
+| `Permission_id` 未通过 32 位整数校验 | `{"Error": "invalid Permission_id: expect a 32-bit integer"}` |
+| `owner_address` 非法 | `{"Error": "Invalid address"}` |
+| 发起账户不存在 | `{"Error": "Account[<address>] does not exist"}` |
+| 没有任何冻结供应（`frozen_supply` 为空） | `{"Error": "no frozen supply balance"}` |
+| 存在冻结的代币，但缺少已发行代币的名称或 ID | `{"Error": "this account has not issued any asset"}` |
+| 尚无到期的冻结代币 | `{"Error": "It's not time to unfreeze asset supply"}` |
+| 服务器内部异常 | `{"Error": "internal server error"}` |

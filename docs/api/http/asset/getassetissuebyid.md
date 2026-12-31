@@ -1,19 +1,19 @@
 # /wallet/getassetissuebyid
 
-按 token id 查询 TRC-10（推荐方式，token id 全局唯一）。
+按代币 ID 查询 TRC-10（推荐方式，代币 ID 全局唯一）。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/GetAssetIssueByIdServlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/GetAssetIssueByIdServlet.java`
 - Method：`GET` / `POST`
 - 支持固化接口：`/walletsolidity/getassetissuebyid`
 
 ## 请求参数
 
-GET 从 URL 查询参数读取以下字段；POST 从 JSON 请求体读取。
+GET 从 URL 查询参数读取以下字段。POST 接受 JSON 请求体或 `application/x-www-form-urlencoded` 表单。
 
 | 字段 | 方法 | 类型 | 必填 | 说明 |
 |---|---|---|---|---|
-| `value` | GET | string | 是 | token id（数字字符串，例如 `"1000001"`） |
-| `value` | POST | string | 否 | token id；省略时使用空值并返回 `{}` |
+| `value` | GET | string | 是 | 代币 ID（数字字符串，例如 `"1000001"`） |
+| `value` | POST | string | 否 | 代币 ID；省略时使用空值并返回 `{}` |
 | `visible` | GET / POST | bool | 否 | 地址、文本字段格式 |
 
 示例：
@@ -34,7 +34,7 @@ curl --request POST \
 
 返回 `protocol.AssetIssueContract`，字段同 [`/wallet/createassetissue`](createassetissue.md) 请求体。
 
-响应示例（Nile 上 token id `1005416`，name `54524e` 解码为 `TRN`）：
+响应示例（Nile 上代币 ID `1005416`，name `54524e` 解码为 `TRN`）：
 
 ```json
 {
@@ -65,6 +65,7 @@ curl --request POST \
 
 | 方法 | 触发条件 | 响应 |
 |---|---|---|
-| GET / POST | 请求体超过 `node.http.maxMessageSize` | 通常由 `SizeLimitHandler` 返回 HTTP 413 `Payload Too Large` |
-| POST | 请求体不是合法 JSON（POST） | `{"Error": "class org.tron.json.JSONException : <解析器信息>"}` |
-| GET / POST | 其他异常 | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | 请求体超过 [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413，或 HTTP 200 且响应体包含 `Error` 字段 |
+| POST | JSON 请求体格式错误 | `{"Error": "INVALID JSON body"}` |
+| POST | URL 编码的表单格式错误 | `{"Error": "INVALID form body"}` |
+| GET / POST | 服务器内部异常 | `{"Error": "internal server error"}` |

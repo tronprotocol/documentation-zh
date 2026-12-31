@@ -1,6 +1,6 @@
 # java-tron API 接口
 
-java-tron 节点对外暴露三套 API。它们底层能力大体一致，区别在于传输方式、编码格式以及生态适配。请优先按照客户端环境选择，仅当某个方法只有特定 API 才支持时再以"功能覆盖"为依据。
+java-tron 节点提供三套公共 API。它们底层能力大体一致，区别在于传输方式、编码格式以及生态适配。请优先按照客户端环境选择，仅当某个方法只有特定 API 才支持时再以"功能覆盖"为依据。
 
 ## 如何选择
 
@@ -14,7 +14,7 @@ java-tron 节点对外暴露三套 API。它们底层能力大体一致，区别
 
 注意事项：
 
-- 三套 API 连接的是同一份底层数据库。选哪一套并不会限制可读取的数据，只会限制可用的方法名和数据结构。
+- 三套 API 使用同一底层数据库。能否查询历史数据取决于所用的 API 和节点保留的数据。
 - 每套 API 的 Solidity 后缀变体仅返回固化数据（即已超过不可逆阈值的区块）。需要终局性时使用，代价是约 1 分钟的滞后。
 
 ## 参考索引
@@ -23,3 +23,5 @@ java-tron 节点对外暴露三套 API。它们底层能力大体一致，区别
 - [gRPC 接口参考](rpc/index.md) —— `protocol.Wallet` / `protocol.WalletSolidity`（部分支持）方法，按功能模块组织
 - [JSON-RPC 接口参考](json-rpc/index.md) —— `eth_*` / `net_*` / `web3_*` 方法以及 Tron 专属的 `buildTransaction`，按功能模块组织
 - [机器可读 API 定义](interface-definitions.md) —— HTTP 的 OpenAPI 定义以及 JSON-RPC 的 OpenRPC 定义
+
+如需管理节点和对等连接，请参阅 [Admin JSON-RPC](../using_javatron/admin_rpc.md)。该服务使用独立的 HTTP 端点或 IPC，默认关闭。

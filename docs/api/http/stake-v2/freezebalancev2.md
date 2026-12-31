@@ -2,7 +2,7 @@
 
 冻结 TRX 获取带宽 / 能量 / TronPower（Stake 2.0）。无固定冻结期。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/FreezeBalanceV2Servlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/FreezeBalanceV2Servlet.java`
 - Method：`POST`
 - Contract：`protocol.FreezeBalanceV2Contract`（`balance_contract.proto`）
 
@@ -11,9 +11,9 @@
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
 | `owner_address` | string | 是 | 冻结账户地址 |
-| `frozen_balance` | int64 | 是 | 冻结金额（sun） |
-| `resource` | enum | 否 | `BANDWIDTH` / `ENERGY` / `TRON_POWER`，默认 `BANDWIDTH` |
-| `Permission_id` | int32 | 否 | 多签权限 ID |
+| `frozen_balance` | int64 | 是 | 冻结金额（sun），至少为 1,000,000 sun（1 TRX） |
+| `resource` | enum | 否 | `BANDWIDTH`（默认）或 `ENERGY`。启用新资源模型后还可使用 `TRON_POWER`。 |
+| `Permission_id` | int32 | 否 | 多签权限 ID。参见[通用约定](../index.md#common-conventions) |
 | `visible` | bool | 否 | 地址格式 |
 
 示例：
@@ -69,15 +69,16 @@ curl --request POST \
 
 | 触发条件 | 响应 |
 |---|---|
-| 请求体超过 `node.http.maxMessageSize` | 通常由 `SizeLimitHandler` 返回 HTTP 413 `Payload Too Large` |
-| 请求体不是合法 JSON / 字段类型不符 | `{"Error": "class org.tron.json.JSONException : <解析器信息>"}` 或 `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <解码器信息>"}` |
-| 提案 #70 `UNFREEZE_DELAY_DAYS` 未激活 | `{"Error": "class org.tron.core.exception.ContractValidateException : Not support FreezeV2 transaction, need to be opened by the committee"}` |
-| `owner_address` 非法 | `{"Error": "... : Invalid address"}` |
-| owner 账户不存在 | `{"Error": "... : Account[<address>] not exists"}` |
-| `frozen_balance <= 0` | `{"Error": "... : frozenBalance must be positive"}` |
-| `frozen_balance < 1_000_000`（不足 1 TRX） | `{"Error": "... : frozenBalance must be greater than or equal to 1 TRX"}` |
-| `frozen_balance` 超过账户余额 | `{"Error": "... : frozenBalance must be less than or equal to accountBalance"}` |
-| `resource = TRON_POWER` 但未启用新资源模型 | `{"Error": "... : ResourceCode error, valid ResourceCode[BANDWIDTH、ENERGY]"}` |
-| `resource` 是其他非法值（启用新资源模型） | `{"Error": "... : ResourceCode error, valid ResourceCode[BANDWIDTH、ENERGY、TRON_POWER]"}` |
-| `resource` 是其他非法值（未启用新资源模型） | `{"Error": "... : ResourceCode error, valid ResourceCode[BANDWIDTH、ENERGY]"}` |
-| 其他异常 | `{"Error": "<exceptionClass> : <message>"}` |
+| 请求体超过 [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413，或 HTTP 200 且响应体包含 `Error` 字段 |
+| JSON 请求体格式错误 | `{"Error": "INVALID JSON body"}` |
+| URL 编码的表单格式错误 | `{"Error": "INVALID form body"}` |
+| Protobuf 解码失败，例如 `resource` 的名称或编号无法识别 | `{"Error": "<decoder message>"}` |
+| `Permission_id` 未通过 32 位整数校验 | `{"Error": "invalid Permission_id: expect a 32-bit integer"}` |
+| 链参数 #70（`UNFREEZE_DELAY_DAYS`）小于或等于 `0` | `{"Error": "Not support FreezeV2 transaction, need to be opened by the committee"}` |
+| 解码后的 `owner_address` 无效 | `{"Error": "Invalid address"}` |
+| 发起账户不存在 | `{"Error": "Account[<address>] not exists"}` |
+| `frozen_balance <= 0` | `{"Error": "frozenBalance must be positive"}` |
+| `0 < frozen_balance < 1_000_000` | `{"Error": "frozenBalance must be greater than or equal to 1 TRX"}` |
+| `frozen_balance` 超过账户余额 | `{"Error": "frozenBalance must be less than or equal to accountBalance"}` |
+| `resource = TRON_POWER`，但未启用新资源模型 | `{"Error": "ResourceCode error, valid ResourceCode[BANDWIDTH、ENERGY]"}` |
+| 服务器内部异常 | `{"Error": "internal server error"}` |

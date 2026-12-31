@@ -24,12 +24,16 @@ Tron 私有扩展。构造一条**未签名**的 Tron 交易；签名后通过 H
 | `tokenId` | `0` | TRC-10 token id（用于 `TransferAssetContract`） |
 | `tokenValue` | `0` | TRC-10 数量 |
 | `abi` | `""` | 部署合约时的 ABI JSON 字符串（如 `[{...}]`） |
-| `name` | `""` | 部署合约名，不得超过 32 字节。该限制按 UTF-8 编码后的字节数计算 |
+| `name` | `""` | 合约名称。部署时，虚拟机要求名称经 UTF-8 编码后不超过 32 字节 |
 | `consumeUserResourcePercent` | `0` | 用户分担资源百分比（0–100） |
-| `originEnergyLimit` | `0` | 部署者每笔最大 energy |
+| `originEnergyLimit` | `0` | 部署者每次调用承担的能量上限。部署合约时请设为正值。 |
 | `permissionId` | `0` | 多签 permission id |
 | `extraData` | `""` | 仅用于 TRX / TRC-10 转账的备注数据；`visible=true` 时按普通文本解析，`visible=false` 时按 hex 解析 |
 | `visible` | `false` | 输出地址是否使用 Base58Check，`asset_name` 等字段是否使用 UTF-8 文本；合约部署的输出始终使用 hex |
+
+对于 `tokenId`、`tokenValue`、`consumeUserResourcePercent`、`originEnergyLimit`、`permissionId` 和 `extraData`，显式传入 `null` 时仍使用各字段的默认值。
+
+嵌入的 `abi` JSON 应使用 `name`、`inputs` 等字段名。仅当 `node.allowNumericFieldAlias` 为 `true`（默认为 `false`）时，节点才会识别数字字段别名（`"1"` 到 `"9"`）。
 
 合约类型推断（`BuildArguments.getContractType`）：
 
@@ -101,6 +105,7 @@ curl -X POST https://nile.trongrid.io/jsonrpc \
 | 触发条件 | 错误码 | message |
 |---|---|---|
 | 当前节点不是 FullNode（Solidity） | `-32601` | `the method buildTransaction does not exist/is not available in SOLIDITY` |
+| 在 FullNode 上调用时，`params[0]` 为 `null` | `-32602` | `invalid params` |
 | `from` 缺失 / 非法 | `-32600` | `invalid json request` |
 | 合约类型推断失败（如 `to` + `data` + `value` 同时为空） | `-32600` | `invalid json request` |
 | `to` 非空但非法 hex / 长度不对 | `-32602` | 透传 `addressCompatibleToByteArray` 异常 message |
@@ -110,6 +115,7 @@ curl -X POST https://nile.trongrid.io/jsonrpc \
 | `gas` 不是合法 hex | `-32602` | `invalid param value: invalid hex number` |
 | `gas × eth_gasPrice` 导致有符号 64 位 `feeLimit` 溢出 | `-32602` | `invalid gas: fee limit overflow` |
 | 部署合约时 `abi` 无法解析 | `-32602` | `invalid abi` |
+| 构造合约部署交易时，`name` 无法编码为 UTF-8 | `-32602` | `invalid name` |
 | `tokenId` 转字符串后非法（仅 TRC-10 路径） | `-32602` | `invalid param value: invalid tokenId` |
 | 合约校验失败（`ContractValidateException`） | `-32600` | 透传 message |
 | 内部异常 | `-32000` | 透传 message |

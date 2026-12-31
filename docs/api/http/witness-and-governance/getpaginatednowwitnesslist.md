@@ -2,20 +2,20 @@
 
 分页查询所有 SR 候选人，按当前总票数排序。总票数包含当前周期的投票变化；结果不限于 27 位活跃 SR，也不限于 `isJobs=true` 的候选人。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/GetPaginatedNowWitnessListServlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/GetPaginatedNowWitnessListServlet.java`
 - Method：`GET` / `POST`
 - Response：`api.WitnessList`
 - 支持固化接口：`/walletsolidity/getpaginatednowwitnesslist`
 
 ## 请求参数
 
-GET 从 URL 查询参数读取以下字段；POST 从 JSON 请求体读取。
+GET 从 URL 查询参数读取以下字段。POST 接受 JSON 请求体或 `application/x-www-form-urlencoded` 表单。
 
 | 字段 | 方法 | 类型 | 必填 | 说明 |
 |---|---|---|---|---|
-| `offset` | GET | int64 | 是 | 起始偏移；缺失时执行 `Long.parseLong(null)` 并失败 |
+| `offset` | GET | int64 | 是 | 起始偏移量 |
 | `offset` | POST | int64 | 否 | 起始偏移；Protobuf 默认值为 `0` |
-| `limit` | GET | int64 | 是 | 分页大小，上限为 1000；缺失时执行 `Long.parseLong(null)` 并失败 |
+| `limit` | GET | int64 | 是 | 每页条数，上限为 1000 |
 | `limit` | POST | int64 | 否 | 分页大小，上限为 1000；Protobuf 默认值为 `0`，此时返回 `{}` |
 | `visible` | GET / POST | bool | 否 | 地址格式 |
 
@@ -73,8 +73,10 @@ curl --request POST \
 
 | 方法 | 触发条件 | 响应 |
 |---|---|---|
-| GET / POST | 请求体超过 `node.http.maxMessageSize` | 通常由 `SizeLimitHandler` 返回 HTTP 413 `Payload Too Large` |
-| GET | `offset` / `limit` 不是数字（GET） | `{"Error": "class java.lang.NumberFormatException : <message>"}` |
-| POST | 请求体不是合法 JSON / 字段类型不符（POST） | `{"Error": "class org.tron.json.JSONException : <解析器信息>"}` 或 `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <解码器信息>"}` |
-| GET / POST | 维护期内对 fullnode HEAD 游标调用（非 solidity） | `{"Error": "class org.tron.core.exception.MaintenanceUnavailableException : Service temporarily unavailable during maintenance period. Please try again later."}` |
-| GET / POST | 其他异常 | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | 请求体超过 [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413，或 HTTP 200 且响应体包含 `Error` 字段 |
+| GET | 缺少 `offset` 或 `limit`，或其中任一参数无法解析为 int64 | `{"Error": "internal server error"}` |
+| POST | JSON 请求体格式错误 | `{"Error": "INVALID JSON body"}` |
+| POST | URL 编码的表单格式错误 | `{"Error": "INVALID form body"}` |
+| POST | Protobuf 字段解码失败 | `{"Error": "<decoder message>"}` |
+| GET / POST | FullNode 在维护期间查询最新区块状态 | `{"Error": "Service temporarily unavailable during maintenance period. Please try again later."}` |
+| GET / POST | 服务器内部异常 | `{"Error": "internal server error"}` |

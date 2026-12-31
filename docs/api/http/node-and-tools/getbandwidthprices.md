@@ -2,7 +2,7 @@
 
 获取历史带宽单价。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/GetBandwidthPricesServlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/GetBandwidthPricesServlet.java`
 - Method：`GET` / `POST`
 - Response：`api.PricesResponseMessage`
 - 支持固化接口：`/walletsolidity/getbandwidthprices`
@@ -37,6 +37,6 @@ curl --request POST \
 
 | 方法 | 触发条件 | 响应 |
 |---|---|---|
-| GET / POST | 请求体超过 `node.http.maxMessageSize` | 通常由 `SizeLimitHandler` 返回 HTTP 413 `Payload Too Large` |
+| GET / POST | 请求体超过 [`node.http.maxMessageSize`](../index.md#request-limits) | 由公共处理程序返回 HTTP 413 |
 | GET / POST | 读取价格历史失败 | `{}` |
-| GET / POST | 其他传递到 servlet 的异常，例如序列化失败 | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | 其他传递到 servlet 的异常，例如序列化失败 | `{"Error": "internal server error"}` |

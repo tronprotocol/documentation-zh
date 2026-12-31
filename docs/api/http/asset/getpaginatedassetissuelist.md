@@ -1,21 +1,21 @@
 # /wallet/getpaginatedassetissuelist
 
-按分页查询全网 TRC-10 token。
+按分页查询全网 TRC-10 代币。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/GetPaginatedAssetIssueListServlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/GetPaginatedAssetIssueListServlet.java`
 - Method：`GET` / `POST`
 - Response：`api.AssetIssueList`
 - 支持固化接口：`/walletsolidity/getpaginatedassetissuelist`
 
 ## 请求参数
 
-GET 从 URL 查询参数读取以下字段；POST 从 JSON 请求体读取。
+GET 从 URL 查询参数读取以下字段。POST 接受 JSON 请求体或 `application/x-www-form-urlencoded` 表单。
 
 | 字段 | 方法 | 类型 | 必填 | 说明 |
 |---|---|---|---|---|
-| `offset` | GET | int64 | 是 | 起始偏移，至少为 `0`；缺失时执行 `Long.parseLong(null)` 并失败 |
+| `offset` | GET | int64 | 是 | 起始偏移，至少为 `0` |
 | `offset` | POST | int64 | 否 | 起始偏移，至少为 `0`；Protobuf 默认值为 `0` |
-| `limit` | GET | int64 | 是 | 请求记录数，`0`–`1000`；大于 `1000` 时按 `1000` 处理；缺失时执行 `Long.parseLong(null)` 并失败 |
+| `limit` | GET | int64 | 是 | 请求记录数，范围为 `0`–`1000`，超出上限时按 `1000` 处理 |
 | `limit` | POST | int64 | 否 | 请求记录数，`0`–`1000`；大于 `1000` 时按 `1000` 处理；Protobuf 默认值 `0` 返回空结果 |
 | `visible` | GET / POST | bool | 否 | 地址、文本字段格式 |
 
@@ -38,7 +38,7 @@ curl --request POST \
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
-| `assetIssue` | repeated AssetIssueContract | 分页后的 token 列表 |
+| `assetIssue` | repeated AssetIssueContract | 分页后的代币列表 |
 
 响应示例（Nile，limit=2）：
 
@@ -86,7 +86,9 @@ curl --request POST \
 
 | 方法 | 触发条件 | 响应 |
 |---|---|---|
-| GET / POST | 请求体超过 `node.http.maxMessageSize` | 通常由 `SizeLimitHandler` 返回 HTTP 413 `Payload Too Large` |
-| GET | `offset` / `limit` 不是数字（GET） | `{"Error": "class java.lang.NumberFormatException : <message>"}` |
-| POST | 请求体不是合法 JSON / 字段类型不符（POST） | `{"Error": "class org.tron.json.JSONException : <解析器信息>"}` 或 `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <解码器信息>"}` |
-| GET / POST | 其他异常 | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | 请求体超过 [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413，或 HTTP 200 且响应体包含 `Error` 字段 |
+| GET | `offset` 或 `limit` 缺失，或无法解析为 `int64` | `{"Error": "internal server error"}` |
+| POST | JSON 请求体格式错误 | `{"Error": "INVALID JSON body"}` |
+| POST | URL 编码的表单格式错误 | `{"Error": "INVALID form body"}` |
+| POST | Protobuf 字段解码失败 | `{"Error": "<decoder message>"}` |
+| GET / POST | 服务器内部异常 | `{"Error": "internal server error"}` |

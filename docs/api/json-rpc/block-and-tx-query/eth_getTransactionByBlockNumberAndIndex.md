@@ -22,6 +22,8 @@ curl -X POST https://nile.trongrid.io/jsonrpc \
 
 `TransactionResult`（字段见 [`eth_getTransactionByHash`](eth_getTransactionByHash.md)）；块不存在或 index 越界返回 `null`。
 
+在轻节点上，[`earliest` 对应的高度取决于回执存储情况](../index.md#historical-queries)。要查询创世区块中的交易，请使用 `0x0`。
+
 下例为上面 curl 调用 Nile testnet 抓回的真实响应（同 [`eth_getTransactionByHash`](eth_getTransactionByHash.md) 中展示的合约调用交易）：
 
 ```json
@@ -55,3 +57,4 @@ curl -X POST https://nile.trongrid.io/jsonrpc \
 | `params[0]` 是 `pending` 或 `safe` | `-32602` | `TAG pending not supported` 或 `TAG safe not supported` |
 | `params[0]` 既不是合法的非负 hex/十进制高度，也不是合法 tag | `-32602` | `invalid block number` |
 | `params[1]` 不是合法 hex | `-32602` | `invalid index value` |
+| 请求的区块高度大于零，但低于轻节点保留的最早非创世区块的高度 | `4444` | `Pruned history unavailable` |

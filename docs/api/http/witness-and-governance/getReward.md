@@ -2,18 +2,18 @@
 
 查询账户可领取的奖励总额，单位为 sun。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/GetRewardServlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/GetRewardServlet.java`
 - Method：`GET` / `POST`
 - 支持固化接口：`/walletsolidity/getReward`
 
 ## 请求参数
 
-GET 从 URL 查询读取 `address`；POST 从 JSON 请求体读取。`visible` 被忽略。
+GET 从 URL 查询参数读取 `address`。使用 POST 时，请在 JSON 请求体或 URL 编码的表单中提供 `address`，并设置相应的 `Content-Type`。
 
 | 字段 | 方法 | 类型 | 必填 | 说明 |
 |---|---|---|---|---|
-| `address` | GET / POST | string | 否 | 账户地址（投票者或 SR）；省略或为空时返回 `reward: 0` |
-| `visible` | GET / POST | bool | 否 | 无影响（servlet 通过 `41` 前缀自动识别地址格式，响应无 bytes 字段） |
+| `address` | GET / POST | string | 是 | 投票账户或 SR 地址，使用 Base58Check 格式或以 `41` 开头的 42 位十六进制字符串 |
+| `visible` | GET / POST | bool | 否 | 忽略此字段。节点自动识别地址格式。 |
 | `int64_as_string` | GET | bool | 否 | 仅 GET；为 `true` 时将 `reward` 作为 JSON 字符串返回 |
 
 示例：
@@ -42,7 +42,7 @@ curl --request POST \
 { "reward": 29994831460307 }
 ```
 
-> 地址缺失或为空，以及 Base58Check 地址因长度、校验和或解码后地址不合法而被拒绝时，均返回零奖励。这与账户没有可领取奖励时的响应无法区分。使用结果前请先验证地址；解析器异常见下方错误表。
+如果地址有效但没有可领取的奖励，则返回 `{"reward": 0}`（GET 请求设置 `int64_as_string=true` 时返回 `{"reward": "0"}`）。
 
 使用 GET 请求并添加 `?int64_as_string=true` 时：
 
@@ -56,8 +56,7 @@ curl --request POST \
 
 | 方法 | 触发条件 | 响应 |
 |---|---|---|
-| GET / POST | 请求体超过 `node.http.maxMessageSize` | 通常由 `SizeLimitHandler` 返回 HTTP 413 `Payload Too Large` |
-| GET / POST | Hex 解码抛出异常，或 Base58 解码抛出异常（例如长度符合要求的地址中含有非法字符） | `{"Error": "INVALID address, <详情>"}` |
-| GET / POST | Base58Check 地址长度或校验和错误，或解码后的地址不合法 | `{"reward": 0}`（GET 使用 `int64_as_string=true` 时为 `{"reward": "0"}`） |
-| POST | 请求体不是合法 JSON（POST） | `{"Error": "class org.tron.json.JSONException : <解析器信息>"}` |
-| GET / POST | 其他异常 | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | 请求体超过 [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413，或 HTTP 200 且响应体包含 `Error` 字段 |
+| GET / POST | `address` 缺失、为空或仅包含空白字符，或地址格式不符合 Base58Check 或十六进制地址的要求 | `{"Error": "INVALID address"}` |
+| POST | JSON 请求体格式错误 | `{"Error": "INVALID JSON body"}` |
+| GET / POST | 服务器内部异常 | `{"Error": "internal server error"}` |

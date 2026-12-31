@@ -2,14 +2,14 @@
 
 按区块哈希查询区块。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/GetBlockByIdServlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/GetBlockByIdServlet.java`
 - Method：`GET` / `POST`
 - Request：`api.BytesMessage`
 - 支持固化接口：`/walletsolidity/getblockbyid`
 
 ## 请求参数
 
-GET 从 URL 查询参数读取以下字段；POST 从 JSON 请求体读取。
+GET 从 URL 查询参数读取以下字段。POST 接受 JSON 请求体或 `application/x-www-form-urlencoded` 表单。
 
 | 字段 | 方法 | 类型 | 必填 | 说明 |
 |---|---|---|---|---|
@@ -58,7 +58,10 @@ curl --request POST \
 
 | 方法 | 触发条件 | 响应 |
 |---|---|---|
-| GET / POST | 请求体超过 `node.http.maxMessageSize` | 通常由 `SizeLimitHandler` 返回 HTTP 413 `Payload Too Large` |
-| GET / POST | `value` 不是合法 hex | `{"Error": "class org.bouncycastle.util.encoders.DecoderException : <message>"}`（GET）；`{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <message>"}`（POST） |
-| POST | 请求体不是合法 JSON / 字段类型不符（POST） | `{"Error": "class org.tron.json.JSONException : <解析器信息>"}` 或 `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <解码器信息>"}` |
-| GET / POST | 其他异常 | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | 请求体超过 [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413，或 HTTP 200 且响应体包含 `Error` 字段 |
+| GET | `value` 无法按十六进制解码 | `{"Error": "internal server error"}` |
+| POST | `value` 无法按十六进制解码 | `{"Error": "<line>:<column>: INVALID hex String"}` |
+| POST | JSON 请求体格式错误 | `{"Error": "INVALID JSON body"}` |
+| POST | URL 编码的表单格式错误 | `{"Error": "INVALID form body"}` |
+| POST | Protobuf 字段解码失败 | `{"Error": "<decoder message>"}` |
+| GET / POST | 服务器内部异常 | `{"Error": "internal server error"}` |

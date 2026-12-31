@@ -2,21 +2,19 @@
 
 查询 from→to 之间的资源代理记录（Stake 2.0）。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/GetDelegatedResourceV2Servlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/GetDelegatedResourceV2Servlet.java`
 - Method：`GET` / `POST`
 - Response：`api.DelegatedResourceList`
 - 支持固化接口：`/walletsolidity/getdelegatedresourcev2`
 
 ## 请求参数
 
-GET 从 URL 查询参数读取以下字段；POST 从 JSON 请求体读取。
+GET 从 URL 查询参数读取以下字段。POST 接受 JSON 请求体或 `application/x-www-form-urlencoded` 表单。查询资源代理记录时，请同时提供 `fromAddress` 和 `toAddress`。缺少任一地址时返回 `{}`。
 
 | 字段 | 方法 | 类型 | 必填 | 说明 |
 |---|---|---|---|---|
-| `fromAddress` | GET | string | 是 | 出借方地址 |
-| `fromAddress` | POST | string | 否 | 出借方地址；省略时使用空 bytes 并返回空结果 |
-| `toAddress` | GET | string | 是 | 接收方地址 |
-| `toAddress` | POST | string | 否 | 接收方地址；省略时使用空 bytes 并返回空结果 |
+| `fromAddress` | GET / POST | string | 否 | 出借方地址 |
+| `toAddress` | GET / POST | string | 否 | 接收方地址 |
 | `visible` | GET / POST | bool | 否 | 地址格式 |
 
 示例：
@@ -36,13 +34,15 @@ curl --request POST \
 
 ## 响应
 
-字段同 [`/wallet/getdelegatedresource`](../stake-v1/getdelegatedresource.md)，但仅包含 Stake 2.0 的代理记录。
+字段同 [`/wallet/getdelegatedresource`](../stake-v1/getdelegatedresource.md)，但仅包含 Stake 2.0 的代理记录。已锁定和未锁定的代理记录分开返回。
 
-响应示例（from→to 之间没有代理关系，返回空对象 `{}`；存在代理时形如）：
+如果指定账户之间没有 Stake 2.0 代理记录，节点会返回空对象。
 
 ```json
 {}
 ```
+
+以下示例展示存在能量代理记录时的响应。
 
 ```json
 {
@@ -61,8 +61,13 @@ curl --request POST \
 
 | 方法 | 触发条件 | 响应 |
 |---|---|---|
-| GET / POST | 请求体超过 `node.http.maxMessageSize` | 通常由 `SizeLimitHandler` 返回 HTTP 413 `Payload Too Large` |
-| GET / POST | `fromAddress` / `toAddress` 不是合法 base58check（`visible=true`） | GET：仅当输入恰好为 34 个字符时，非 base58 字符才会抛出 `{"Error": "class java.lang.IllegalArgumentException : <详情>"}`。输入长度错误、校验和错误或解码后的地址无效时，`Util.getHexAddress` 返回空 hex 字符串，因此接口返回 `{}`。POST（通过 `JsonFormat.merge`）：非法字符、校验和错误或地址长度无效均返回 `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <pos>: invalid address for field: <fully-qualified proto field>"}` |
-| GET / POST | `fromAddress` / `toAddress` 不是合法 hex（`visible=false`） | `{"Error": "class org.bouncycastle.util.encoders.DecoderException : <message>"}`（GET）；`{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <message>"}`（POST） |
-| POST | 请求体不是合法 JSON / 字段类型不符（POST） | `{"Error": "class org.tron.json.JSONException : <解析器信息>"}` 或 `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <解码器信息>"}` |
-| GET / POST | 其他异常 | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | 请求体超过 [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413，或 HTTP 200 且响应体包含 `Error` 字段 |
+| POST | JSON 请求体格式错误 | `{"Error": "INVALID JSON body"}` |
+| POST | URL 编码的表单格式错误 | `{"Error": "INVALID form body"}` |
+| GET | `visible=true`，且长度为 34 个字符的地址含有非法 Base58 字符 | `{"Error": "INVALID address"}` |
+| GET | `visible=true`，且地址长度、校验和或解码后的地址前缀不正确 | `{}` |
+| GET | `visible=false`，且地址无法按十六进制解码 | `{"Error": "internal server error"}` |
+| POST | `visible=true` 时，`fromAddress` 或 `toAddress` 不是有效的 Base58Check 地址（含有非法字符，或长度、校验和、解码后的地址前缀不正确） | `{"Error": "<line>:<column>: invalid address for field: protocol.DelegatedResourceMessage.<field>"}` |
+| POST | `visible=false`，且地址无法按十六进制解码 | `{"Error": "<line>:<column>: INVALID hex String"}` |
+| POST | 其他 Protobuf 字段解码错误 | `{"Error": "<decoder message>"}` |
+| GET / POST | 服务器内部异常 | `{"Error": "internal server error"}` |

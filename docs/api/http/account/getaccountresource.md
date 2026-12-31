@@ -2,12 +2,12 @@
 
 查询账户的带宽（Net）+ 能量（Energy）+ TronPower 资源使用情况。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/GetAccountResourceServlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/GetAccountResourceServlet.java`
 - Method：`GET` / `POST`
 
 ## 请求参数
 
-GET 从 URL 查询参数读取以下字段；POST 从 JSON 请求体读取。
+GET 从 URL 查询参数读取以下字段。POST 接受 JSON 请求体或 `application/x-www-form-urlencoded` 表单。
 
 | 字段 | 方法 | 类型 | 必填 | 说明 |
 |---|---|---|---|---|
@@ -71,8 +71,10 @@ curl --request POST \
 
 | 方法 | 触发条件 | 响应 |
 |---|---|---|
-| GET / POST | 请求体超过 `node.http.maxMessageSize` | 通常由 `SizeLimitHandler` 返回 HTTP 413 `Payload Too Large` |
-| GET / POST | `address` 不是合法 hex（`visible=false`） | `{"Error": "class org.bouncycastle.util.encoders.DecoderException : exception decoding Hex string: <详情>"}` |
-| GET / POST | `address` 不是合法 base58check（`visible=true`） | 长度为 34 个字符且含非 base58 字符时，返回 `{"Error": "class java.lang.IllegalArgumentException : <详情>"}`；空值、长度不为 34、地址前缀非法或校验和错误时，`Util.getHexAddress` 返回空字符串，因此查询返回 `{}` |
-| POST | 请求体不是合法 JSON / 字段类型不符（POST） | `{"Error": "class org.tron.json.JSONException : <解析器信息>"}` |
-| GET / POST | 其他异常 | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | 请求体超过 [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413，或 HTTP 200 且响应体包含 `Error` 字段 |
+| GET / POST | `address` 无法按十六进制解码（`visible=false`） | `{"Error": "internal server error"}` |
+| GET / POST | 长度为 34 个字符的 `address` 含有非法 Base58 字符（`visible=true`） | `{"Error": "INVALID address"}` |
+| GET / POST | `address` 的长度、前缀或校验和不正确（`visible=true`） | `{}` |
+| POST | JSON 请求体格式错误 | `{"Error": "INVALID JSON body"}` |
+| POST | URL 编码的表单格式错误 | `{"Error": "INVALID form body"}` |
+| GET / POST | 服务器内部异常 | `{"Error": "internal server error"}` |

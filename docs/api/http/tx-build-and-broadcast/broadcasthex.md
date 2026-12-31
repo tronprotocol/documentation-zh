@@ -2,14 +2,14 @@
 
 广播一笔已签名交易，输入直接是 `Transaction` 的 protobuf hex 编码。比 `/wallet/broadcasttransaction` 体积更小。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/BroadcastHexServlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/BroadcastHexServlet.java`
 - Method：`POST`
 
 ## 请求参数
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
-| `transaction` | string | 是 | 完整 `protocol.Transaction` 的 protobuf 序列化结果 hex。交易中嵌入的每个签名必须为 `65`–`68` 字节，否则广播会返回 `SIGERROR` |
+| `transaction` | string | 是 | 完整的 `protocol.Transaction` 经 Protobuf 序列化后得到的十六进制字符串。解码后，`raw_data.contract` 必须且只能包含一个合约，`raw_data.auths` 必须为空。每个签名的长度必须为 `65`–`68` 字节，否则广播时会返回 `SIGERROR` |
 
 示例：
 
@@ -33,7 +33,7 @@ curl --request POST \
 | `code` | string | 同 `broadcasttransaction`，但是用 enum name 直接输出 |
 | `message` | string | 失败原因（UTF-8） |
 | `transaction` | string | 解析后的 Transaction JSON 的**字符串形式**（servlet 强制 `visible=true` 调用 `JsonFormat.printToString`，再以 string 放入响应；客户端需对该字段再做一次 JSON 解析） |
-| `txid` | string | 交易哈希 |
+| `txid` | string | 交易哈希。即使解码后的交易因包含多个合约而被拒绝广播，节点仍会返回该字段 |
 
 响应示例：
 
@@ -49,16 +49,16 @@ curl --request POST \
 
 ### 异常响应
 
-业务级错误（`SIGERROR` / `DUP_TRANSACTION_ERROR` / `TAPOS_ERROR` 等）按 `result/code/message` 形态返回，`code` 取值与 [`/wallet/broadcasttransaction`](broadcasttransaction.md) 一致。
+本接口与 [`/wallet/broadcasttransaction`](broadcasttransaction.md) 使用相同的交易池准入规则。`SIGERROR`、`DUP_TRANSACTION_ERROR`、`TAPOS_ERROR` 等业务错误通过 `result`、`code` 和 `message` 返回。
 
-非法 hex 和 protobuf 反序列化错误走 `Util.processError`。缺失或为 null 的 `transaction` 会被解析为空交易；如果通过广播前置检查，节点返回 `CONTRACT_VALIDATE_ERROR`，消息为 `Contract validate error : No contract!`。该 servlet 本身不调用 `Util.checkBodySize`，但共享 HTTP `SizeLimitHandler` 仍可能拒绝超大请求体。
+节点会在解析交易前检查解码后的字节。
 
 | 触发条件 | 响应 |
 |---|---|
-| 请求体超过 `node.http.maxMessageSize` | 通常由 `SizeLimitHandler` 返回 HTTP 413 `Payload Too Large`；该 servlet 本身没有额外调用 `Util.checkBodySize` |
-| 请求体不是合法 JSON | `{"Error": "class org.tron.json.JSONException : <解析器信息>"}` |
-| `transaction` 字段缺失或为 null | 如果通过广播前置检查，返回业务级响应 `{"result": false, "code": "CONTRACT_VALIDATE_ERROR", "message": "Contract validate error : No contract!", "transaction": "{}", "txid": "<空 raw_data 的 SHA256>"}`（`getString` 返回 null → `ByteArray.fromHexString(null)` 得到空数组 → `Transaction.parseFrom` 得到空 Transaction → 被节点拒绝） |
-| `transaction` 非字符串（数组/对象/数字） | 不支持的输入形式。`getString` 将标量转换为文本，并将数组/对象序列化；非法 hex 会触发 `DecoderException`，合法 hex 但非法 protobuf 会触发 `InvalidProtocolBufferException`，合法 protobuf 内容则进入广播流程。例如，数字 `10` 转换为 hex `10`，随后 protobuf 解析失败 |
-| `transaction` 不是合法 hex | `{"Error": "class org.bouncycastle.util.encoders.DecoderException : <message>"}` |
-| `transaction` 不是合法 protobuf | `{"Error": "class com.google.protobuf.InvalidProtocolBufferException : <message>"}` |
-| 其他异常 | `{"Error": "<exceptionClass> : <message>"}` |
+| 请求体超过 [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413，或 HTTP 200 且响应体包含 `Error` 字段 |
+| JSON 请求体格式错误 | `{"Error": "INVALID JSON body"}` |
+| `transaction` 缺失、为 `null` 或 `""` | 节点解码得到一笔空交易。如果通过广播前置检查，节点会返回 `CONTRACT_VALIDATE_ERROR`，错误消息为 `Contract validate error : No contract!`。 |
+| `transaction` 不是字符串 | 节点先将该值转换为文本，再按十六进制解码。解码和准入检查规则相同 |
+| `transaction` 无法按十六进制解码 | `{"Error": "internal server error"}` |
+| Protobuf 准入检查失败，例如数据格式错误或字段出现的总次数超过 50,000 次 | `{"Error": "transaction rejected by admission check"}` |
+| 通过准入检查后 Protobuf 解析失败，或服务器发生内部异常 | `{"Error": "internal server error"}` |

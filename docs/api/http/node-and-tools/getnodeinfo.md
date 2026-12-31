@@ -2,7 +2,7 @@
 
 获取本节点的运行状态、版本、CPU、内存、线程/JVM/操作系统信息、最新区块及对等节点统计信息。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/GetNodeInfoServlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/GetNodeInfoServlet.java`
 - Method：`GET` / `POST`
 - 别名路径：`/monitor/getnodeinfo`
 - 响应处理：servlet 调 `JSON.toJSONString(NodeInfo)` 直接序列化 Java 实体（`common/src/main/java/org/tron/common/entity/NodeInfo.java`），**不走 `JsonFormat`**——字段名以 Java POJO 为准（与 `Tron.proto` 中的 `NodeInfo` proto 不完全一致）。`visible` 不影响响应。
@@ -27,16 +27,18 @@ curl --request POST \
 | 字段 | 类型 | 说明 |
 |---|---|---|
 | `beginSyncNum` | int64 | 开始同步的区块高度 |
-| `block` | string | 当前最新区块（"Num:height,ID:hash"） |
+| `block` | string | 当前最新区块（`"Num:height,ID:hash"`） |
 | `solidityBlock` | string | 当前已固化区块 |
 | `currentConnectCount` | int32 | 当前对等连接数 |
 | `activeConnectCount` | int32 | 主动连接数 |
 | `passiveConnectCount` | int32 | 被动连接数 |
 | `totalFlow` | int64 | 当前实现未填充该字段；其值保持为 `0`，不能用于衡量累计流量 |
-| `peerList` | repeated PeerInfo | 各 peer 详情 |
+| `peerList` | repeated PeerInfo | 对于每个对等节点，`active` 为 `true` 表示出站连接，为 `false` 表示入站连接 |
 | `configNodeInfo` | ConfigNodeInfo | 配置（`codeVersion`、`versionNum`、`p2pVersion`、`listenPort` 等） |
-| `machineInfo` | MachineInfo | CPU、内存、线程、JVM 和操作系统信息 |
-| `cheatWitnessInfoMap` | map<string,string> | SR 作弊统计（key 为超级代表 hex 地址，含 `41` 前缀） |
+| `machineInfo` | MachineInfo | CPU、内存、线程数、JVM 和操作系统信息 |
+| `cheatWitnessInfoMap` | `map<string,string>` | SR 作弊统计（key 为超级代表 hex 地址，含 `41` 前缀） |
+
+节点处理此请求时不再检查死锁。即使 `machineInfo.deadLockThreadCount` 为默认值 `0`，`machineInfo.deadLockThreadInfoList` 为默认的空列表，也不能排除发生死锁的可能。
 
 响应示例（截取关键字段，省略 `peerList`、`memoryDescInfoList` 完整内容、`cheatWitnessInfoMap` 等）：
 
@@ -78,5 +80,5 @@ curl --request POST \
 
 | 方法 | 触发条件 | 响应 |
 |---|---|---|
-| GET / POST | 请求体超过 `node.http.maxMessageSize` | 通常由 `SizeLimitHandler` 返回 HTTP 413 `Payload Too Large` |
-| GET / POST | 节点内部异常（采集节点信息或序列化失败） | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | 请求体超过 [`node.http.maxMessageSize`](../index.md#request-limits) | 由公共处理程序返回 HTTP 413 |
+| GET / POST | 服务器内部异常 | `{"Error": "internal server error"}` |

@@ -2,7 +2,7 @@
 
 取消账户所有未到期的解冻申请，未到期部分重新转为冻结状态，已到期部分自动提取到余额。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/CancelAllUnfreezeV2Servlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/CancelAllUnfreezeV2Servlet.java`
 - Method：`POST`
 - Contract：`protocol.CancelAllUnfreezeV2Contract`
 
@@ -11,7 +11,7 @@
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
 | `owner_address` | string | 是 | 账户地址 |
-| `Permission_id` | int32 | 否 | 多签权限 ID |
+| `Permission_id` | int32 | 否 | 多签权限 ID。参见[通用约定](../index.md#common-conventions) |
 | `visible` | bool | 否 | 地址格式 |
 
 示例：
@@ -30,10 +30,10 @@ curl --request POST \
 
 ## 响应
 
-构造前校验账户存在未到期的解冻条目。示例账户无解冻条目，Nile 实抓返回：
+如果账户没有解冻记录，节点会返回以下错误。
 
 ```json
-{"Error": "class org.tron.core.exception.ContractValidateException : No unfreezeV2 list to cancel"}
+{"Error": "No unfreezeV2 list to cancel"}
 ```
 
 校验通过时返回未签名 `protocol.Transaction`，结构示意（`txID` / `ref_block_*` / `expiration` / `timestamp` / `raw_data_hex` 含义同 [`/wallet/createtransaction`](../tx-build-and-broadcast/createtransaction.md)）：
@@ -67,10 +67,13 @@ curl --request POST \
 
 | 触发条件 | 响应 |
 |---|---|
-| 请求体超过 `node.http.maxMessageSize` | 通常由 `SizeLimitHandler` 返回 HTTP 413 `Payload Too Large` |
-| 请求体不是合法 JSON / 字段类型不符 | `{"Error": "class org.tron.json.JSONException : <解析器信息>"}` 或 `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <解码器信息>"}` |
-| 链参数 #77 `ALLOW_CANCEL_ALL_UNFREEZE_V2` 不为 `1`，或 #70 `UNFREEZE_DELAY_DAYS` 不大于 `0` | `{"Error": "class org.tron.core.exception.ContractValidateException : Not support CancelAllUnfreezeV2 transaction, need to be opened by the committee"}` |
-| `owner_address` 非法 | `{"Error": "... : Invalid address"}` |
-| owner 账户不存在 | `{"Error": "... : Account[<address>] not exists"}` |
-| 没有任何待解冻条目 | `{"Error": "... : No unfreezeV2 list to cancel"}` |
-| 其他异常 | `{"Error": "<exceptionClass> : <message>"}` |
+| 请求体超过 [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413，或 HTTP 200 且响应体包含 `Error` 字段 |
+| JSON 请求体格式错误 | `{"Error": "INVALID JSON body"}` |
+| URL 编码的表单格式错误 | `{"Error": "INVALID form body"}` |
+| Protobuf 字段解码失败 | `{"Error": "<decoder message>"}` |
+| `Permission_id` 未通过 32 位整数校验 | `{"Error": "invalid Permission_id: expect a 32-bit integer"}` |
+| 链参数 #77（`ALLOW_CANCEL_ALL_UNFREEZE_V2`）不为 `1`，或链参数 #70（`UNFREEZE_DELAY_DAYS`）小于或等于 `0` | `{"Error": "Not support CancelAllUnfreezeV2 transaction, need to be opened by the committee"}` |
+| 解码后的 `owner_address` 无效 | `{"Error": "Invalid address"}` |
+| 发起账户不存在 | `{"Error": "Account[<address>] not exists"}` |
+| 解冻列表为空 | `{"Error": "No unfreezeV2 list to cancel"}` |
+| 服务器内部异常 | `{"Error": "internal server error"}` |

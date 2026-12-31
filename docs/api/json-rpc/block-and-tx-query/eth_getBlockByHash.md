@@ -102,3 +102,4 @@ curl -X POST https://nile.trongrid.io/jsonrpc \
 | 触发条件 | 错误码 | message |
 |---|---|---|
 | `params[0]` 不匹配 `(0x)?[0-9a-fA-F]{64}` | `-32602` | `invalid hash value` |
+| `params[0]` 有效，且 `params[1]`（`fullTransactionObjects`）为 `null` | `-32602` | `invalid params` |

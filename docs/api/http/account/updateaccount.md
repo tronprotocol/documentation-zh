@@ -1,8 +1,8 @@
 # /wallet/updateaccount
 
-修改账户昵称（account_name）。该字段不唯一。
+设置账户名（`account_name`）。当 `getAllowUpdateAccountName` 为 `0` 时，账户名必须唯一，且设置后不可更改。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/UpdateAccountServlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/UpdateAccountServlet.java`
 - Method：`POST`（`GET` 不实现）
 - Contract：`protocol.AccountUpdateContract`（`account_contract.proto`）
 
@@ -11,8 +11,8 @@
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
 | `owner_address` | string | 是 | 账户地址 |
-| `account_name` | string | 否 | 新的账户名（hex 编码 UTF-8）；省略时默认为空值，校验器允许该值 |
-| `Permission_id` | int32 | 否 | 多签权限 ID |
+| `account_name` | string | 否 | 新的账户名。`visible=false` 时使用十六进制编码，`visible=true` 时使用 UTF-8 文本。省略时默认为空值，空值可通过校验 |
+| `Permission_id` | int32 | 否 | 多签权限 ID。参见[通用约定](../index.md#common-conventions) |
 | `visible` | bool | 否 | 地址、文本字段格式 |
 
 示例：
@@ -66,11 +66,14 @@ curl --request POST \
 
 | 触发条件 | 响应 |
 |---|---|
-| 请求体超过 `node.http.maxMessageSize` | 通常由 `SizeLimitHandler` 返回 HTTP 413 `Payload Too Large` |
-| 请求体不是合法 JSON / 字段类型不符 | `{"Error": "class org.tron.json.JSONException : <解析器信息>"}` 或 `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <解码器信息>"}` |
-| `account_name` 长度超过 200 字节 | `{"Error": "class org.tron.core.exception.ContractValidateException : Invalid accountName"}` |
-| `owner_address` 不是 21 字节合法地址 | `{"Error": "class org.tron.core.exception.ContractValidateException : Invalid ownerAddress"}` |
-| `owner_address` 在链上不存在 | `{"Error": "class org.tron.core.exception.ContractValidateException : Account does not exist"}` |
-| 账户已设置过 `account_name` 且 `AllowUpdateAccountName=0` | `{"Error": "class org.tron.core.exception.ContractValidateException : This account name is already existed"}` |
-| 该 `account_name` 已被其他账户占用且 `AllowUpdateAccountName=0` | `{"Error": "class org.tron.core.exception.ContractValidateException : This name is existed"}` |
-| 其他异常 | `{"Error": "<exceptionClass> : <message>"}` |
+| 请求体超过 [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413，或 HTTP 200 且响应体包含 `Error` 字段 |
+| JSON 请求体格式错误 | `{"Error": "INVALID JSON body"}` |
+| URL 编码的表单格式错误 | `{"Error": "INVALID form body"}` |
+| Protobuf 字段解码失败 | `{"Error": "<decoder message>"}` |
+| `Permission_id` 未通过 32 位整数校验 | `{"Error": "invalid Permission_id: expect a 32-bit integer"}` |
+| `account_name` 长度超过 200 字节 | `{"Error": "Invalid accountName"}` |
+| `owner_address` 不是 21 字节合法地址 | `{"Error": "Invalid ownerAddress"}` |
+| `owner_address` 对应的账户在链上不存在 | `{"Error": "Account does not exist"}` |
+| 账户已设置过 `account_name` 且 `AllowUpdateAccountName=0` | `{"Error": "This account name is already existed"}` |
+| 该 `account_name` 已被其他账户占用且 `AllowUpdateAccountName=0` | `{"Error": "This name is existed"}` |
+| 服务器内部异常 | `{"Error": "internal server error"}` |

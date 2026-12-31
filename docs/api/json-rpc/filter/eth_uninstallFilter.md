@@ -21,7 +21,7 @@ curl -X POST http://127.0.0.1:8545/jsonrpc \
 
 ## 响应
 
-成功时永远返回 `true`：
+节点成功移除过滤器时返回 `true`。当前端口无法识别该 ID，或过滤器已被移除（包括过期后被清理）时，返回 `false`。
 
 ```json
 { "jsonrpc": "2.0", "id": 1, "result": true }
@@ -31,4 +31,4 @@ curl -X POST http://127.0.0.1:8545/jsonrpc \
 
 | 触发条件 | 错误码 | message |
 |---|---|---|
-| filter ID 不存在（从未注册、已移除、过期后已被清理，或属于另一端口） | `-32000` | `filter not found` |
+| 过滤器 ID（`params[0]`）为 `null` | `-32602` | `invalid params` |

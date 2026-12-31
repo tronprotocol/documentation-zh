@@ -2,7 +2,7 @@
 
 申请成为超级代表（SR）候选人。费用由当前链参数 `getAccountUpgradeCost` 决定，单位为 sun；默认值为 9,999,000,000 sun（9999 TRX）。治理提案可以修改该费用。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/CreateWitnessServlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/CreateWitnessServlet.java`
 - Method：`POST`
 - Contract：`protocol.WitnessCreateContract`
 
@@ -11,8 +11,8 @@
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
 | `owner_address` | string | 是 | 申请账户地址 |
-| `url` | string | 是 | 候选人 URL（hex UTF-8） |
-| `Permission_id` | int32 | 否 | 多签权限 ID |
+| `url` | string | 是 | 候选人 URL（1–256 字节）。默认将 UTF-8 字节编码为十六进制字符串，`visible=true` 时使用明文 |
+| `Permission_id` | int32 | 否 | 多签权限 ID。参见[通用约定](../index.md#common-conventions) |
 | `visible` | bool | 否 | 地址、文本字段格式 |
 
 示例：
@@ -32,10 +32,10 @@ curl --request POST \
 
 ## 响应
 
-构造前校验账户余额是否大于等于当前的 `getAccountUpgradeCost`（默认 9999 TRX），且账户当前不在 SR 候选人列表中。示例账户余额不足，Nile 实抓返回：
+如果账户余额低于当前链参数 `getAccountUpgradeCost` 的值，节点会返回以下错误。
 
 ```json
-{"Error": "class org.tron.core.exception.ContractValidateException : balance < AccountUpgradeCost"}
+{"Error": "balance < AccountUpgradeCost"}
 ```
 
 校验通过时返回未签名 `protocol.Transaction`，结构示意（`txID` / `ref_block_*` / `expiration` / `timestamp` / `raw_data_hex` 含义同 [`/wallet/createtransaction`](../tx-build-and-broadcast/createtransaction.md)）：
@@ -70,11 +70,14 @@ curl --request POST \
 
 | 触发条件 | 响应 |
 |---|---|
-| 请求体超过 `node.http.maxMessageSize` | 通常由 `SizeLimitHandler` 返回 HTTP 413 `Payload Too Large` |
-| 请求体不是合法 JSON / 字段类型不符 | `{"Error": "class org.tron.json.JSONException : <解析器信息>"}` 或 `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <解码器信息>"}` |
-| `owner_address` 非法 | `{"Error": "class org.tron.core.exception.ContractValidateException : Invalid address"}` |
-| `url` 非法（空、长度过长） | `{"Error": "... : Invalid url"}` |
-| owner 账户不存在 | `{"Error": "... : account[<address>] not exists"}` |
-| 该地址已是 SR 候选人 | `{"Error": "... : Witness[<address>] has existed"}` |
-| 余额 < `AccountUpgradeCost`（默认 9999 TRX） | `{"Error": "... : balance < AccountUpgradeCost"}` |
-| 其他异常 | `{"Error": "<exceptionClass> : <message>"}` |
+| 请求体超过 [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413，或 HTTP 200 且响应体包含 `Error` 字段 |
+| JSON 请求体格式错误 | `{"Error": "INVALID JSON body"}` |
+| URL 编码的表单格式错误 | `{"Error": "INVALID form body"}` |
+| Protobuf 字段解码失败 | `{"Error": "<decoder message>"}` |
+| `Permission_id` 未通过 32 位整数校验 | `{"Error": "invalid Permission_id: expect a 32-bit integer"}` |
+| 解码后的 `owner_address` 无效 | `{"Error": "Invalid address"}` |
+| `url` 无效（为空或过长） | `{"Error": "Invalid url"}` |
+| 发起账户不存在 | `{"Error": "account[<address>] not exists"}` |
+| 该地址已注册为 SR 候选人 | `{"Error": "Witness[<address>] has existed"}` |
+| 账户余额低于 `AccountUpgradeCost`（默认 9999 TRX） | `{"Error": "balance < AccountUpgradeCost"}` |
+| 服务器内部异常 | `{"Error": "internal server error"}` |

@@ -16,7 +16,7 @@
 
 | 字段 | 默认值 | 说明 |
 |---|---|---|
-| `from` | `0x0000000000000000000000000000000000000000` | 调用者地址 |
+| `from` | `0x0000000000000000000000000000000000000000` | 调用者地址。显式传入 `null` 时仍使用默认值 |
 | `to` | 必填 | 合约地址 |
 | `value` | `""` | 转入合约的 callValue（sun，hex） |
 | `data` | `null` | calldata（4 字节 selector + ABI 编码参数） |
@@ -63,17 +63,19 @@ curl -X POST https://nile.trongrid.io/jsonrpc \
 
 | 触发条件 | 错误码 | message |
 |---|---|---|
+| 两个参数均已传入，且 `params[0]` 为 `null` | `-32602` | `invalid params` |
 | `params[1]` 既不是 string 也不是 object | `-32600` | `invalid json request` |
 | `params[1]` object 形式中 `blockNumber` / `blockHash` 都缺失 | `-32600` | `invalid json request` |
 | `params[1]` 中 `blockNumber` 不是合法的非负 hex/十进制高度 | `-32602` | `invalid block number` |
 | `params[1]` 中 `blockHash` 不匹配 `(0x)?[0-9a-fA-F]{64}` | `-32602` | `invalid hash value` |
 | `params[1]` 中指定的块不存在 | `-32000` | `header not found` 或 `header for hash not found` |
-| `params[1]` tag 是 `earliest` / `pending` / `finalized` / `safe` | `-32602` | `TAG [earliest \| pending \| finalized \| safe] not supported` |
+| `params[1]` 为 `earliest`、`pending`、`finalized` 或 `safe` 标签 | `-32602` | <code>TAG [earliest &#124; pending &#124; finalized &#124; safe] not supported</code> |
 | 字符串形式的 `params[1]` 是具体 hex 或十进制高度（即便有效） | `-32602` | `QUANTITY not supported, just support TAG as latest` |
 | `from` / `to` 地址非法 | `-32602` | 透传 message |
 | `input` 不是严格 hex | `-32602` | 透传 `JsonRpcApiUtil.requireValidHex` 校验信息 |
 | `data` 不是合法的宽松 hex | `-32602` | 透传 `JsonRpcApiUtil.requireValidHex` 校验信息 |
 | `value` 不是合法 hex | `-32602` | `invalid param value: invalid hex number` |
 | 合约校验失败（如 `to` 非合约、参数不匹配等） | `-32600` | `ContractValidateException` 透传 message（无 message 时 fallback `Contract validate error : `） |
-| EVM 执行 `REVERT` | `-32000` | 执行信息；只有 `Error(string)` 原因可解码、非空，且其 ABI 数据不超过 4096 字节时，才会追加该原因。非空 revert 数据以 hex 形式返回在 `error.data` 中；没有数据时，`error.data` 使用默认字符串 `"{}"` |
+| 合约执行返回 `REVERT` | `3` | `REVERT opcode executed`。如果 ABI 数据（不含 `Error(string)` 的选择器）不超过 4096 字节，且节点能从中解码出非空的 `Error(string)` 回滚原因，则会在消息末尾追加 `: <reason>`。`error.data` 为十六进制编码的回滚数据，数据为空时为 `"0x"` |
+| 合约执行失败但未返回 `REVERT`（如能量耗尽） | `-32000` | 合约执行错误信息。若有返回数据，`error.data` 为其十六进制编码，否则为默认字符串 `"{}"` |
 | constant call 处理过程中的其他异常 | `-32000` | 透传 message（双引号被替换为单引号） |

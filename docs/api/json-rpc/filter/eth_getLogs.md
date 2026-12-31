@@ -21,6 +21,8 @@
 | `topics` | array | null | 最多 4 个 slot；每个 slot 可以是单 topic、`null`、或 topic 数组（OR 语义）；slot 间为 AND |
 | `blockHash` | string | null | 若指定，等同于 `fromBlock = toBlock = 该块高`（EIP-234），与 `fromBlock` / `toBlock` 互斥 |
 
+节点根据查询范围的起始高度或 `blockHash` 对应的区块高度检查回执历史。仅查询创世区块（`fromBlock = toBlock = 0x0` 或指定创世区块的哈希）时可跳过此检查。有关 `earliest` 的取值规则，请参阅[历史查询](../index.md#historical-queries)。
+
 ```bash
 # 例：查询块 0x3fe1ca0 内由合约 0x9ff8fc48... 产生的所有日志
 curl -X POST https://nile.trongrid.io/jsonrpc \
@@ -81,10 +83,13 @@ curl -X POST https://nile.trongrid.io/jsonrpc \
 
 > log `data` 实际为 288 字节，此处仅截取首尾以节省篇幅；其它字段为节点真实返回值。
 
+如果按地址或主题过滤时漏掉了部分历史日志，可使用 [Toolkit 的 `db backfill-bloom` 命令](../../../using_javatron/toolkit.md#backfill-bloom)根据已保留的回执重建缺失的 `section-bloom` 索引。该命令无法恢复缺失的回执。
+
 ### 异常响应
 
 | 触发条件 | 错误码 | message |
 |---|---|---|
+| `FilterRequest`（`params[0]`）为 `null` | `-32602` | `invalid filter request` |
 | `fromBlock` / `toBlock` 是 `pending` 或 `safe` | `-32602` | `TAG pending not supported` 或 `TAG safe not supported` |
 | `blockHash` 与 `fromBlock` / `toBlock` 同时给 | `-32602` | `cannot specify both BlockHash and FromBlock/ToBlock, choose one or the other` |
 | `blockHash` 不匹配严格的 `(0x)?[0-9a-fA-F]{64}` hash 规则 | `-32602` | `invalid hash value` |
@@ -96,4 +101,5 @@ curl -X POST https://nile.trongrid.io/jsonrpc \
 | `topics` 单个 slot 是数组且元素数 > `maxSubTopics`（默认 1000） | `-32602` | `exceed max topics: <N>` |
 | `topics` 元素或 `address` 不是合法 hex | `-32602` | `invalid topic(s): <值>` / `invalid address at index <i>: <值>` 等 |
 | 命中数超过上限 | `-32005` | `JsonRpcTooManyResultException` 透传 message |
-| 节点为 lite fullnode 且查询块已剪枝 | `-32000` | `BadItemException` / `ItemNotFoundException` 透传 message |
+| 查询范围的起始高度早于轻节点上最早可用的回执高度，或节点已关闭回执存储（`storage.transHistory.switch` 为 `"off"`，适用于 FullNode 和轻节点）。仅查询创世区块时除外 | `4444` | `Pruned history unavailable` |
+| 异步日志查询失败或被中断 | `-32000` | `Internal error` |

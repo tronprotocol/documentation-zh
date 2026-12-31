@@ -1,8 +1,8 @@
 # /wallet/withdrawbalance
 
-提取 SR 出块奖励或投票账户的分红奖励到余额。
+构造一笔将累计奖励提取到账户余额的未签名交易。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/WithdrawBalanceServlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/WithdrawBalanceServlet.java`
 - Method：`POST`
 - Contract：`protocol.WithdrawBalanceContract`（`balance_contract.proto`）
 
@@ -10,8 +10,8 @@
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
-| `owner_address` | string | 是 | 领取账户地址（SR 或投票者） |
-| `Permission_id` | int32 | 否 | 多签权限 ID |
+| `owner_address` | string | 是 | 领取奖励的账户地址（超级代表、超级代表合伙人或投票账户） |
+| `Permission_id` | int32 | 否 | 多签权限 ID。参见[通用约定](../index.md#common-conventions) |
 | `visible` | bool | 否 | 地址格式 |
 
 示例：
@@ -63,12 +63,14 @@ curl --request POST \
 
 | 触发条件 | 响应 |
 |---|---|
-| 请求体超过 `node.http.maxMessageSize` | 通常由 `SizeLimitHandler` 返回 HTTP 413 `Payload Too Large` |
-| 请求体不是合法 JSON / 字段类型不符 | `{"Error": "class org.tron.json.JSONException : <解析器信息>"}` 或 `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <解码器信息>"}` |
-| `owner_address` 非法 | `{"Error": "class org.tron.core.exception.ContractValidateException : Invalid address"}` |
-| owner 账户不存在 | `{"Error": "... : Account[<address>] not exists"}` |
-| owner 是创世 SR（GP） | `{"Error": "... : Account[<address>] is a guard representative and is not allowed to withdraw Balance"}` |
-| 距上次领取不足 24 小时 | `{"Error": "... : The last withdraw time is <ts>, less than 24 hours"}` |
-| 没有任何奖励可提取 | `{"Error": "... : witnessAccount does not have any reward"}` |
-| 余额累加溢出 | `{"Error": "... : <ArithmeticException 信息>"}` |
-| 其他异常 | `{"Error": "<exceptionClass> : <message>"}` |
+| 请求体超过 [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413，或 HTTP 200 且响应体包含 `Error` 字段 |
+| JSON 请求体格式错误 | `{"Error": "INVALID JSON body"}` |
+| Protobuf 字段解码失败 | `{"Error": "<decoder message>"}` |
+| `Permission_id` 未通过 32 位整数校验 | `{"Error": "invalid Permission_id: expect a 32-bit integer"}` |
+| 解码后的 `owner_address` 无效 | `{"Error": "Invalid address"}` |
+| 发起账户不存在 | `{"Error": "Account[<address>] not exists"}` |
+| 发起账户为创世 SR（Guard Representative） | `{"Error": "Account[<address>] is a guard representative and is not allowed to withdraw Balance"}` |
+| 距上次提取奖励不足 24 小时 | `{"Error": "The last withdraw time is <ts>, less than 24 hours"}` |
+| 没有可提取的奖励 | `{"Error": "witnessAccount does not have any reward"}` |
+| 累加余额时溢出 | `{"Error": "<overflow message>"}` |
+| 服务器内部异常 | `{"Error": "internal server error"}` |

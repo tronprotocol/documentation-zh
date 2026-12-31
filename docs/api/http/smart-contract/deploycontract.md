@@ -2,7 +2,7 @@
 
 部署智能合约。返回未签名的部署交易。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/DeployContractServlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/DeployContractServlet.java`
 - Method：`POST`
 - Contract：`protocol.CreateSmartContract`（`smart_contract.proto`）
 
@@ -11,18 +11,20 @@
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
 | `owner_address` | string | 是 | 部署者地址 |
-| `name` | string | 否 | 合约名，不得超过 32 字节。该限制按 UTF-8 编码后的字节数计算 |
-| `abi` | json string | 否 | 合约 ABI（JSON 数组字符串） |
+| `name` | string | 否 | 采用 UTF-8 编码的合约名称，部署时不得超过 32 字节 |
+| `abi` | array 或 string | 否 | 合约 ABI，可传入 JSON 数组或包含该数组的字符串 |
 | `bytecode` | string | 是 | 合约字节码（hex） |
 | `parameter` | string | 否 | 构造函数参数（hex，紧接 bytecode） |
 | `fee_limit` | int64 | 否 | 交易费用上限（sun）；省略时默认为 `0` |
-| `call_value` | int64 | 否 | 调用合约带入的 TRX（sun） |
+| `call_value` | int64 | 否 | 部署合约时带入的 TRX 数量（sun） |
 | `consume_user_resource_percent` | int64 | 否 | 用户承担能量百分比 0–100；省略时默认为 `0` |
 | `origin_energy_limit` | int64 | 否 | 部署者承担能量上限；省略时默认为 `0` |
-| `token_id` | int64 | 否 | 调用合约带入的 TRC-10 token id |
-| `call_token_value` | int64 | 否 | 调用合约带入的 TRC-10 数量 |
-| `Permission_id` | int32 | 否 | 多签权限 ID |
+| `token_id` | int64 | 否 | 部署合约时带入的 TRC-10 代币 ID |
+| `call_token_value` | int64 | 否 | 部署合约时带入的 TRC-10 代币数量 |
+| `Permission_id` | int32 | 否 | 多签权限 ID。参见[通用约定](../index.md#common-conventions) |
 | `visible` | bool | 否 | 地址格式 |
+
+所有 `int64` 字段的值都必须能精确转换为 64 位有符号整数。原始字符串或规范化后的 JSON 数字不得超过 64 个字符。
 
 示例：
 
@@ -93,13 +95,17 @@ curl --request POST \
 
 | 触发条件 | 响应 |
 |---|---|
-| 请求体超过 `node.http.maxMessageSize` | 通常由 `SizeLimitHandler` 返回 HTTP 413 `Payload Too Large` |
-| `owner_address` 不是合法 base58check（`visible=true`） | 仅当输入恰好为 34 个字符时，非 base58 字符才会抛出 `{"Error": "class java.lang.IllegalArgumentException : <详情>"}`。输入长度错误、校验和错误或解码后的地址无效时，`Util.getHexAddress` 返回空 hex 字符串；若其他输入有效，构造会返回缺少 `owner_address` 字段的交易（广播时会被节点拒绝） |
-| `owner_address` 不是合法 hex（`visible=false`） | `{"Error": "class org.bouncycastle.util.encoders.DecoderException : <message>"}`（直调 `ByteArray.fromHexString`） |
-| `bytecode` 不是合法 hex | `{"Error": "class org.bouncycastle.util.encoders.DecoderException : <message>"}`（直调 `ByteArray.fromHexString`） |
-| `abi` 不是合法 JSON | `{"Error": "class org.tron.json.JSONException : <解析器信息>"}` |
-| 请求体不是合法 JSON / 字段类型不符 | `{"Error": "class org.tron.json.JSONException : <解析器信息>"}` 或 `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <解码器信息>"}` |
-| `consume_user_resource_percent` 不在 [0, 100] | `{"Error": "class org.tron.core.exception.ContractValidateException : percent must be >= 0 and <= 100"}` |
-| 其他异常 | `{"Error": "<exceptionClass> : <message>"}` |
+| 请求体超过 [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413，或 HTTP 200 且响应体包含 `Error` 字段 |
+| JSON 请求体格式错误 | `{"Error": "INVALID JSON body"}` |
+| URL 编码的表单格式错误 | `{"Error": "INVALID form body"}` |
+| `visible=true`，且长度为 34 个字符的 `owner_address` 含有非法 Base58 字符 | `{"Error": "INVALID address"}` |
+| `visible=true`，且 `owner_address` 长度不正确、校验和错误或解码后的地址无效 | 可能成功构造不含 `owner_address` 的交易，但广播会失败 |
+| 无法按十六进制解码 `owner_address`（`visible=false` 时）或 `bytecode`（包括追加的 `parameter`） | `{"Error": "internal server error"}` |
+| ABI 解码失败 | `{"Error": "<decoder message>"}` |
+| `name` 中含有未配对的代理码元 | `{"Error": "Invalid name: contains an unpaired surrogate"}` |
+| `int64` 值超过 64 个字符或无法精确转换为 64 位有符号整数 | `{"Error": "invalid key [<field>]: expect a 64-bit integer"}` |
+| `Permission_id` 未通过 32 位整数校验 | `{"Error": "invalid Permission_id: expect a 32-bit integer"}` |
+| `consume_user_resource_percent` 不在 [0, 100] 范围内 | `{"Error": "percent must be >= 0 and <= 100"}` |
+| 服务器内部异常 | `{"Error": "internal server error"}` |
 
 > 部署阶段的错误（例如 origin energy 不足、合约代码或合约名超长、构造函数 revert）只会在交易广播或区块打包时触发，不会由此接口在构造未签名交易时触发。

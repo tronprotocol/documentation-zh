@@ -2,14 +2,14 @@
 
 获取所有 SR 候选人列表。
 
-- 源码：`framework/src/main/java/org/tron/core/services/http/ListWitnessesServlet.java`
+- 源码：`framework/src/main/java/org/tron/core/services/http/servlets/ListWitnessesServlet.java`
 - Method：`GET` / `POST`
 - Response：`api.WitnessList`
 - 支持固化接口：`/walletsolidity/listwitnesses`
 
 ## 请求参数
 
-GET 和 POST 都从 URL 查询参数读取以下字段；servlet 不解析 POST 请求体。
+GET 和 POST 均通过 URL 查询参数传递 `visible`。该接口不解析 JSON 请求体。
 
 | 字段 | 方法 | 类型 | 必填 | 说明 |
 |---|---|---|---|---|
@@ -34,7 +34,7 @@ curl --request POST \
 | 字段 | 类型 | 说明 |
 |---|---|---|
 | `address` | string | 候选人地址 |
-| `voteCount` | int64 | 当前票数 |
+| `voteCount` | int64 | 已存储的票数。如需包含当前周期投票变化的总票数，请使用 [`/wallet/getpaginatednowwitnesslist`](getpaginatednowwitnesslist.md)。 |
 | `pubKey` | string(hex) | 公钥 |
 | `url` | string | 候选人 URL |
 | `totalProduced` | int64 | 累计出块数 |
@@ -43,7 +43,7 @@ curl --request POST \
 | `latestSlotNum` | int64 | 最近 slot |
 | `isJobs` | bool | 是否当前 SR（前 27） |
 
-响应示例（Nile 候选人共 800+ 个，仅截首项；`voteCount`、`latestBlockNum`、`latestSlotNum` 等随时间变化）：
+响应示例（Nile，仅展示一位候选人）：
 
 ```json
 {
@@ -58,7 +58,6 @@ curl --request POST \
       "latestSlotNum": 592482103,
       "isJobs": true
     }
-    /* ... 其余候选人 */
   ]
 }
 ```
@@ -67,5 +66,5 @@ curl --request POST \
 
 | 方法 | 触发条件 | 响应 |
 |---|---|---|
-| GET / POST | 请求体超过 `node.http.maxMessageSize` | 通常由 `SizeLimitHandler` 返回 HTTP 413 `Payload Too Large` |
-| GET / POST | 节点内部异常（读取 Witness 存储失败） | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | 请求体超过 [`node.http.maxMessageSize`](../index.md#request-limits) | 由公共处理程序返回 HTTP 413 |
+| GET / POST | 服务器内部异常 | `{"Error": "internal server error"}` |
